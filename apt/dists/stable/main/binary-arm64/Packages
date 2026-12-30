@@ -1,0 +1,17 @@
+Package: hcutop
+Version: 0.3.0-1
+Architecture: arm64
+Maintainer: hcutop maintainers <3202911+xujipm@users.noreply.github.com>
+Installed-Size: 4389
+Filename: pool/main/h/hcutop/hcutop_0.3.0-1_arm64.deb
+Size: 1260876
+MD5sum: 66b4f35413a1c60335df8ec40085655e
+SHA1: 5df60927850ee70c31ded115ef0146111ae21c02
+SHA256: 0652443c693376bc9dec47a6fca0fa4e95433011cd80bf9d82076275ef8f1f16
+Section: admin
+Priority: optional
+Homepage: https://github.com/xujipm/hcutop
+Description: Read-only terminal monitor for Hygon HCU and DCU servers
+ Interactive card and process views, resource history and offline replay.
+ No daemon, device management operations or bundled hardware driver.
+

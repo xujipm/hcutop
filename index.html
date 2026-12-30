@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>hcutop · Linux 软件源</title>
+<style>
+:root {color-scheme:dark;--fg:#e4eef7;--mid:#a8bbcd;--mint:#69e4c2;--line:#324759}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:940px;padding:32px 5% 48px;background:#101721;color:var(--fg);font:16px/1.7 system-ui,sans-serif}
+nav,footer{display:flex;align-items:center;gap:22px;flex-wrap:wrap;font-size:14px}
+nav strong{background:var(--mint);color:#101721;padding:1px 12px;font:700 20px/1.7 ui-monospace,monospace;margin-right:auto}
+a{color:var(--mint);text-underline-offset:4px}
+a:focus-visible,button:focus-visible{outline:2px solid #ffca76;outline-offset:4px}
+h1{margin:48px 0 6px;font-size:clamp(28px,5vw,42px);letter-spacing:-.04em;line-height:1.3}
+h2{font-size:22px;margin:0 0 12px}
+p{margin:4px 0 12px;color:var(--mid)}
+code,pre,button{font:14px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace}
+code{color:var(--fg);overflow-wrap:anywhere}
+pre{margin:0;background:#1a2736;overflow:auto;border-left:3px solid var(--mint);padding:15px 18px}
+section,footer{border-top:1px solid var(--line);padding-top:24px;margin-top:32px}
+button{float:right;padding:3px 12px;border:1px solid var(--line);color:var(--mint);background:transparent;cursor:pointer;border-radius:5px}
+button:hover{background:#213e50}
+</style>
+<nav><strong>hcutop</strong><a href="https://github.com/xujipm/hcutop">使用说明</a><a href="https://github.com/xujipm/hcutop/releases/latest">离线下载</a></nav>
+<main>
+<h1>Linux 安装与升级</h1>
+<p>海光 HCU / DCU 只读终端监控，支持 x86-64 和 ARM64。选择一种安装方式即可。下方是项目维护的 GitHub Pages 软件源。</p>
+<p>yum 和 apt 命令适用于有 sudo 权限的普通用户。已用 root 登录时请去掉 sudo。先在可写的空目录中执行。</p>
+<section id="yum">
+<h2>yum / dnf</h2>
+<p>启用 RPM 包签名与仓库签名验证。以后可执行 <code>sudo yum update hcutop</code>。</p>
+<pre><code>base=https://xujipm.github.io/hcutop
+curl -fsSL "$base/key.asc" -o hcutop.asc &amp;&amp;
+curl -fsSL "$base/hcutop.repo" -o hcutop.repo &amp;&amp;
+echo '25478a948ed729a76d55afce68be3eeee475a5f35b32f22f7538d8dd863fda8c  hcutop.asc' | sha256sum -c - &amp;&amp;
+echo 'e8a1ca56a8219cbbcbb9a4c2ab808ee4df13e9de4682be15353e17caa46a8d47  hcutop.repo' | sha256sum -c - &amp;&amp;
+sudo install -Dm644 hcutop.asc /etc/pki/rpm-gpg/RPM-GPG-KEY-hcutop &amp;&amp;
+sudo install -Dm644 hcutop.repo /etc/yum.repos.d/hcutop.repo &amp;&amp;
+sudo yum install hcutop</code></pre>
+</section>
+<section id="apt">
+<h2>apt</h2>
+<p>公钥仅用于 hcutop 源。以后执行 <code>sudo apt update &amp;&amp; sudo apt install --only-upgrade hcutop</code>。</p>
+<pre><code>base=https://xujipm.github.io/hcutop
+curl -fsSL "$base/key.asc" -o hcutop.asc &amp;&amp;
+curl -fsSL "$base/hcutop.list" -o hcutop.list &amp;&amp;
+echo '25478a948ed729a76d55afce68be3eeee475a5f35b32f22f7538d8dd863fda8c  hcutop.asc' | sha256sum -c - &amp;&amp;
+echo '4de9e0947e5fbbbc10956f456d16ea4fd109e8e2e0af35eeee21460b18d1697e  hcutop.list' | sha256sum -c - &amp;&amp;
+sudo install -Dm644 hcutop.asc /etc/apt/keyrings/hcutop.asc &amp;&amp;
+sudo install -Dm644 hcutop.list /etc/apt/sources.list.d/hcutop.list &amp;&amp;
+sudo apt update &amp;&amp; sudo apt install hcutop</code></pre>
+</section>
+<section id="pip">
+<h2>pip</h2>
+<p>在 Python 3 虚拟环境中执行。命令只为这一次安装指定<a href="simple/hcutop/">项目索引</a>。wheel 内含同一份 Linux 程序，没有 Python 运行时依赖。</p>
+<pre><code>python3 -m pip install --upgrade --index-url https://xujipm.github.io/hcutop/simple/ hcutop</code></pre>
+</section>
+<section id="run">
+<h2>检查安装</h2>
+<p>如曾手工安装过，请用 <code>type -a hcutop</code> 核对命令路径。演示模式不访问设备。按空格标记进程，按 v 只看已标记项，按 q 退出。</p>
+<pre><code>hcutop --version
+hcutop --demo --lang zh</code></pre>
+</section>
+<section>
+<h2>软件源公钥</h2>
+<p><a href="key.asc">下载公钥</a>　<a href="https://github.com/xujipm/hcutop/blob/main/packaging/key.asc">对照源码仓库</a></p>
+<code>A56C 6BB2 5694 80FF 94C4 EFAF 58AD 9C37 C50F 5D99</code>
+</section>
+</main>
+<footer><a href="https://github.com/xujipm/hcutop">GitHub</a><a href="https://github.com/xujipm/hcutop/blob/main/docs/validation.md">实机验收</a><a href="https://github.com/xujipm/hcutop/issues">反馈问题</a></footer>
+<script>
+if (navigator.clipboard) {
+  for (const block of document.querySelectorAll("pre")) {
+    const button = document.createElement("button");
+    button.textContent = "复制命令";
+    button.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(block.textContent);
+        button.textContent = "已复制";
+      } catch {
+        button.textContent = "请手动复制";
+      }
+      setTimeout(() => {button.textContent = "复制命令";}, 2000);
+    };
+    block.parentElement.prepend(button);
+  }
+}
+</script>
+</html>

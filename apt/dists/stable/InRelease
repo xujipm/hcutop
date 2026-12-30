@@ -1,0 +1,45 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+Architectures: amd64 arm64
+Codename: stable
+Components: main
+Date: Wed, 30 Dec 2026 14:36:36 +0000
+Description: hcutop Linux packages
+Label: hcutop
+Origin: hcutop
+Suite: stable
+MD5Sum:
+ fee9d8f1f9a719d26b35489e5e14c5ce              667 main/binary-amd64/Packages
+ 1734883fc3576ef7c4fd2a978b34dce5              475 main/binary-amd64/Packages.gz
+ 8f9f68ef50cc6293d7c7623e0e6304c6              667 main/binary-arm64/Packages
+ 7e7446ffa853b2c92832696c7f5430ad              475 main/binary-arm64/Packages.gz
+SHA1:
+ cdd0752c1d3916339b07fdb6a9727692fe2ec9f6              667 main/binary-amd64/Packages
+ ec4edd15cbb926014a3a7e6346868f8b991f7630              475 main/binary-amd64/Packages.gz
+ 4dbd55f75c92eeadc0db5e5951b1e3969edfe881              667 main/binary-arm64/Packages
+ ce7f60cb65db981ec0f65a2b1771a9d28d1b8940              475 main/binary-arm64/Packages.gz
+SHA256:
+ c691ecb28e319d568267002032f8e4b8b7cf1e8cfb834177a64ccc3ec0c10352              667 main/binary-amd64/Packages
+ e17d88a25a804972f34450a77ba0e411e96452792fc0ad30e9432b95aec33a75              475 main/binary-amd64/Packages.gz
+ d9d0ab9609471f32de60e0f7b09fd241d48d42cc2403d19e96cb76de06572afd              667 main/binary-arm64/Packages
+ d553ec4f8366dffa1fb278480216f8a351bbd5c4bac9dde22fe340f4fdc7ae7b              475 main/binary-arm64/Packages.gz
+SHA512:
+ c99af66d3d26241fae312cd5dfed78e36679a959274f8e6cd2e97e1b96540feb02bc2590018a0c2db766e12c73b3757fa8428274e3f91a8a18b648a657aaf99c              667 main/binary-amd64/Packages
+ 4607c803185cf969d601414e7b025e234e05d897fb4db7c0df03ab68972c2d4dc5d5a1a58a59255545c48ed0e601580f04b651feb48b12a236e57aafb13b8a0a              475 main/binary-amd64/Packages.gz
+ 38f3b83cb87bb1bf1d35d54adb345759775be7500ca4dc034c09311793894a2e2b623323738ae81e59ed791c461c6bee215123d4fd325d4303a9357d6829f3b9              667 main/binary-arm64/Packages
+ 4a7c14c3727a28973b67736d20fb913b4fe6579993cae086178825a5fa9214611c47cf45bfb1ec5c1476787a948a9ffb3089a95259667ac0bd60731d12882e13              475 main/binary-arm64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iQGzBAEBCAAdFiEEpWxrslaUgP+UxO+vWK2cN8UPXZkFAms1FvUACgkQWK2cN8UP
+XZkingv/eyZXetkl9oRq1Hkc5fal2bxS1jvlvdW8Q2YISBWPAUPXlWUMdfs/MEJ8
+q218abIJiqWxoe4pb1KhrPn+hGniJ2skQTo2w6QPuidh+dC6+tfSQF6nUG331NjG
+E2QrLRmD/1AhkAMjuIficDGvqS8vCaP0EESmEQQLuHvsI+9NP9nxMoDnrbNxn3sv
+XkSV8Mec8OV4jZ47qZQL+YsR5ixPprvaq8/B1c0uLBG4OGS+yejOcYqsw+ey6gQP
+U6KT9OzkonrTod4ROS7JnLfkO21QLSkYqqVQKfIKbr+sb/Uz7r68tZsxlyTcpcx5
+40GVyuL7Mj92X/YO/cP3lqH2vpkk8IXBBAMoFLtFQRR0zGYgn29ae/m42n+9h1A3
+aoo02j0Q6Xn2ekRzhzCQA0SjdzOkrAIyrOgGugKsgZoYqUBThkF3io1tHsOwV+wD
+BFOUq6kS/WLxN00LRBVpY99ycdD6UJ8Sl/uC3BDN/im9etbQWmEB3lJ38UBc6xtD
+p45eJYwS
+=E5ny
+-----END PGP SIGNATURE-----
