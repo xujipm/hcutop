@@ -5,12 +5,18 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional published version to verify on both Linux architectures, e.g. v0.1.0'
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   linux:
+    if: github.event_name != 'workflow_dispatch' || inputs.release_tag == ''
     name: Linux / Go 1.27
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -40,3 +46,49 @@ jobs:
           sha256sum -c SHA256SUMS
       - name: Check the packaged CLI, driver fixture and PTY
         run: python3 scripts/smoke.py ./dist/hcutop-linux-amd64
+
+  distribution:
+    if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+    name: Download and run / ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    env:
+      TAG: ${{ inputs.release_tag }}
+      REPO: ${{ github.repository }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - name: Validate the requested release
+        run: '[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.release_tag }}
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: true
+      - name: Verify public files against a fresh native build
+        run: |
+          set -euo pipefail
+          test "$(go env GOARCH)" = "$ARCH"
+          ./scripts/build.sh
+          mkdir download
+          file="hcutop-linux-$ARCH"
+          for name in SHA256SUMS "$file"; do
+            curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 --max-time 90 \
+              "https://github.com/$REPO/releases/download/$TAG/$name" -o "download/$name"
+            cmp "dist/$name" "download/$name"
+          done
+          cd download
+          grep "  $file\$" SHA256SUMS | sha256sum -c -
+          chmod +x "$file"
+          test "$("./$file" --version)" = "hcutop ${TAG#v}"
+          python3 ../scripts/smoke.py "./$file"
