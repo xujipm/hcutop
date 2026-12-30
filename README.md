@@ -11,6 +11,22 @@
 
 ## 快速开始
 
+**默认每轮采集完成后等待 1 秒。** 按 `-` 降低采样频率，按 `+` 加快，按 `p` 暂停或继续采集。按 `Space` 可[标记要关注的进程](#标记进程有什么用)。
+
+### 通过软件源安装
+
+选择一种方式即可。三个软件源由本项目在 GitHub Pages 上维护，支持 Linux x86-64 和 ARM64。首次使用 yum 或 apt 需要按链接中的步骤添加公钥和源。已手工安装过的用户可用 `type -a hcutop` 检查是否仍在运行旧版本。
+
+| 安装方式 | 命令 |
+| --- | --- |
+| [yum / dnf 配置与校验](https://xujipm.github.io/hcutop/#yum) | `sudo yum install hcutop` |
+| [apt 配置与校验](https://xujipm.github.io/hcutop/#apt) | `sudo apt update && sudo apt install hcutop` |
+| [pip 项目源](https://xujipm.github.io/hcutop/#pip) · 在 Python 3 虚拟环境中执行 | `python3 -m pip install --upgrade --index-url https://xujipm.github.io/hcutop/simple/ hcutop` |
+
+安装后运行 `hcutop --version`，再用 `hcutop --demo --lang zh` 试用。参见[完整安装、升级与卸载说明](docs/install.md)。
+
+### 单文件或离线安装
+
 | Linux 主机架构 | 文件 |
 | --- | --- |
 | 海光 CPU、其他 x86-64 主机 · `uname -m` 显示 `x86_64` | [hcutop-linux-amd64](https://github.com/xujipm/hcutop/releases/latest/download/hcutop-linux-amd64) |
@@ -20,21 +36,39 @@
 在 x86-64 Linux 的空目录中执行以下命令。内网节点可先在联网机器下载同一版本的程序和校验文件，拷入后从 `grep` 这行开始。ARM64 把文件名中的 `amd64` 换成 `arm64`。
 
 ```sh
-base=https://github.com/xujipm/hcutop/releases/download/v0.2.0
+base=https://github.com/xujipm/hcutop/releases/download/v0.3.0
 curl -fLO "$base/hcutop-linux-amd64" &&
 curl -fLO "$base/SHA256SUMS" &&
 grep '  hcutop-linux-amd64$' SHA256SUMS | sha256sum -c - &&
-install -Dm755 hcutop-linux-amd64 "$HOME/.local/bin/hcutop"
+install -Dm755 hcutop-linux-amd64 "$HOME/.local/bin/hcutop" &&
+export PATH="$HOME/.local/bin:$PATH" &&
+hcutop --version
 ```
 
+`export` 对当前会话生效。若下次登录仍提示“未找到命令”，把这条 `export` 写入当前 shell 的启动文件。也可以直接用 `"$HOME/.local/bin/hcutop"` 启动。
+
 ```sh
-export PATH="$HOME/.local/bin:$PATH"
 hcutop --demo --lang zh           # 先试界面，不访问设备
 hcutop --doctor                   # 查询一次，检查卡号、指标和进程来源
 hcutop --lang zh                  # 交互监控，按 ? 看帮助，q 退出
 ```
 
 > **生产节点建议**　先以普通用户运行 `hcutop --backend sysfs --no-processes -1`。确认读数后，用 `hcutop --backend sysfs -i 5s` 低频观察。该模式不启动 `hy-smi`。本版本已做 Linux 容器、模拟内核和公开输出回放测试，尚未在海光实卡上测量训练吞吐或推理延迟。只读查询也有开销，首次上线请按[实机验收步骤](docs/validation.md#实机验收)检查。
+
+## 标记进程有什么用
+
+同一台服务器上跑着很多任务时，可以只看自己关心的几个进程。比如想对照两张卡上训练进程的显存和 CPU 占用，列表重新排序后也不用再找 PID。
+
+1. 在总览用 `↑` `↓` 或 `j` `k` 选中进程。如果光标在设备表，按 `d` 切回进程表。
+2. 按 **空格**，行首会出现 `*`。移到另一行再按空格，就同时标记了两个进程。在同一行再按空格可取消标记。
+3. 按 **`v`** 只看已标记进程，再按一次恢复列表。卡号、用户和搜索筛选仍然生效。进程树还会保留上级进程以便追溯。
+4. 在总览按 `Esc` 先清除当前筛选。没有筛选时，按 `Esc` 一次清空标记。
+
+标记仅保存在当前会话中。进程从采样中消失或退出 hcutop 后，标记会清除。标记不会暂停、结束任务或改变显卡设置。
+
+运行 `hcutop --demo --lang zh`，依次按 `空格` → `j` → `空格` → `v`，即可复现下图。
+
+![只看标记的两个训练进程，比较显存和 CPU 占用](docs/images/marked.png)
 
 ## 核对节点环境
 
@@ -73,7 +107,7 @@ hcutop --lang zh                  # 交互监控，按 ? 看帮助，q 退出
 | `↑` `↓` · `j` `k` · `Tab` · `PgUp` `PgDn` | 选择、翻页。支持鼠标滚轮、标签和表头点击 |
 | `d` · `i` · `Enter` · `Esc` | 切换卡与进程焦点、筛选本卡进程、查看详情、返回或清除筛选 |
 | `s` / `F3` · `Ctrl+U` | 搜索、清空搜索框 |
-| `Space` · `v` | 标记进程、只看标记项 |
+| `Space` · `v` | 标记或取消标记当前进程、在只看标记与原列表间切换 |
 | `,` · `.` · `/` | 前一排序列、后一排序列、反序 |
 | `o` 再按 `n u p g s c m t` 之一 | 按卡号、用户名、PID、显存、卡利用率、CPU、RSS、时间排序。第二键大写反序 |
 | `←` `→` · `^` | 横向滚动命令、回到起点 |
@@ -93,13 +127,13 @@ hcutop --pid 12345                        # 跟踪一个 PID
 hcutop --layout compact --ascii --no-mouse
 hcutop --backend hy-smi --smi-path /opt/hyhal/bin/hy-smi --doctor
 hcutop --prometheus                       # 单次指标文本，不监听端口
-hcutop --json --count 30 -i 2s > run.ndjson
+hcutop --json --count 30 > run.ndjson
 hcutop --replay run.ndjson                # 离线逐帧复盘
 hcutop --replay hy-smi.txt -1             # 也可直接读已有的 hy-smi 报告
 ```
 
 - **默认采集**　`auto` 优先使用 DRM、hwmon 和 KFD。按需用 `hy-smi` 的固定查询对齐 PCI 地址、读取型号和版本、补充进程或提供设备读数。`--backend sysfs` 只通过内核接口读取设备。设备编号请以 `--doctor` 的 `IDs` 为准，DRM 的 `card1` 可能对应 `hy-smi` 的 0 号卡。
-- **共享服务器**　默认间隔 2 秒，最短 1 秒。每轮完成后再计时，同一实例不会重叠采样。错误时交互界面保留最后读数，标记 `STALE` 并延长重试间隔。没有调频、复位、改功耗上限、发信号给作业或加载驱动的操作。
+- **共享服务器**　默认间隔 1 秒，`-i` 可设为 1 至 60 秒。每轮完成后再计时，同一实例不会重叠采样。错误时交互界面保留最后读数，标记 `STALE` 并延长重试间隔。没有调频、复位、改功耗上限、发信号给作业或加载驱动的操作。
 - **数据解释**　`--` 表示指标不可用。进程表的 MiB 是该 PID 的跨卡总量，设备详情只显示可确切归属的本卡用量。进程 CPU 从相邻两次采样计算，多线程进程可以超过 100%。查看 [JSON 字段和限制](docs/compatibility.md#输出约定)。
 - **隐私**　默认只展示进程名。`--args` 会读取命令行，可能包含凭据。`--no-processes` 跳过进程采集。导出文件可含主机名、用户名、PID、PCI 地址等，请妥善保管。
 

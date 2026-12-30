@@ -1,0 +1,1 @@
+deb [arch=amd64,arm64 signed-by=/etc/apt/keyrings/hcutop.asc] https://xujipm.github.io/hcutop/apt stable main

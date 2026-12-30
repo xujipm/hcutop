@@ -31,7 +31,7 @@ func DemoFrame(step int) model.Snapshot {
 	f := model.Num
 	s := model.Snapshot{Time: time.Now(), Source: "demo", IDSpace: "demo", ProcSource: "demo"}
 	s.System = model.SystemInfo{OS: "Ubuntu 22.04.5 LTS", Kernel: "5.15.0-139-generic", Driver: "6.3.31-V1.5.3", DTK: "26.04.1", SMI: "1.19.0", HYHAL: "1.4.2"}
-	s.Host = model.Host{Name: "node-08", CPU: f(wave(n, 46, 22)), RAM: f(wave(n*.35, 375822, 24813)), Total: f(1048576), Swap: f(0), SwapTotal: f(32768), Load: []float64{46.62, 40.15, 36.57}, Uptime: f(1946010 + n*2)}
+	s.Host = model.Host{Name: "node-08", CPU: f(wave(n, 46, 22)), RAM: f(wave(n*.35, 375822, 24813)), Total: f(1048576), Swap: f(0), SwapTotal: f(32768), Load: []float64{46.62, 40.15, 36.57}, Uptime: f(1946010 + n)}
 	s.Parents = []model.Process{
 		{PID: 1, Name: "systemd", User: "root", State: "S"},
 		{PID: 3015, PPID: 1, Name: "slurmstepd", User: "root", State: "S"},
@@ -95,11 +95,11 @@ func DemoFrame(step int) model.Snapshot {
 		}
 		s.Processes = append(s.Processes, model.Process{
 			PID: pid, PPID: ppid, Start: uint64(5000 + id), Devices: []int{id}, Name: name, User: user, Command: cmd, State: "R",
-			VRAM: f(allocation), Util: f(util), RSS: f(math.Round(mem * .39)), CPU: f(cpu), Age: f(age + 2*n),
+			VRAM: f(allocation), Util: f(util), RSS: f(math.Round(mem * .39)), CPU: f(cpu), Age: f(age + n),
 			Alloc: []model.Allocation{{Device: id, VRAM: f(allocation), Queued: true}},
 		})
 	}
-	s.Processes = append(s.Processes, model.Process{PID: 31988, PPID: 31960, Start: 4000, Devices: []int{4, 5}, Name: "scheduler", User: "serve", Command: "scheduler --workers 2", State: "S", VRAM: f(1024), RSS: f(1536), CPU: f(wave(n, 7, 4)), Age: f(77358 + 2*n),
+	s.Processes = append(s.Processes, model.Process{PID: 31988, PPID: 31960, Start: 4000, Devices: []int{4, 5}, Name: "scheduler", User: "serve", Command: "scheduler --workers 2", State: "S", VRAM: f(1024), RSS: f(1536), CPU: f(wave(n, 7, 4)), Age: f(77358 + n),
 		Alloc: []model.Allocation{{Device: 4, VRAM: f(512), Queued: true}, {Device: 5, VRAM: f(512), Queued: true}}})
 	s.Normalize()
 	return s

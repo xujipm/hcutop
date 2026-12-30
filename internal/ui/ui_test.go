@@ -88,6 +88,72 @@ func TestLayout(t *testing.T) {
 	}
 }
 
+func TestMarksAreSessionLocal(t *testing.T) {
+	sc := terminal(t, 100, 28)
+	u := newState(Config{Chinese: true})
+	u.push(monitor.DemoFrame(0))
+	if u.Interval != time.Second {
+		t.Fatal(u.Interval)
+	}
+	first := u.selected
+	keys(u, " j ")
+	second := u.selected
+	if first == second || len(u.tags) != 2 || len(u.rows) != 8 {
+		t.Fatal(u.tags)
+	}
+	b := render(u, sc)
+	if !strings.Contains(b, "* 已标记 2") || !strings.Contains(b, "v 只看标记") || !strings.Contains(b, "Space 标记") {
+		t.Fatal(b)
+	}
+	keys(u, "v")
+	u.push(monitor.DemoFrame(1))
+	keys(u, "op")
+	b = render(u, sc)
+	if !strings.Contains(b, "v 恢复列表") || len(u.rows) != 2 || len(u.snap.Processes) != 8 || len(u.snap.Devices) != 8 {
+		t.Fatal(b)
+	}
+	for _, r := range u.rows {
+		if id := who(r.p); id != first && id != second {
+			t.Fatal("unmarked row in filter", r)
+		}
+	}
+	keys(u, "v")
+	if len(u.rows) != 8 || len(u.tags) != 2 {
+		t.Fatal("marks lost")
+	}
+	keys(u, "v ")
+	if len(u.rows) != 1 || len(u.tags) != 1 {
+		t.Fatal("unmark in filtered view")
+	}
+	press(u, tcell.KeyEscape)
+	if u.taggedOnly || len(u.rows) != 8 || len(u.tags) != 1 {
+		t.Fatal("Esc should clear filters first")
+	}
+	press(u, tcell.KeyEscape)
+	if len(u.tags) != 0 {
+		t.Fatal("Esc should clear marks")
+	}
+	keys(u, "d ")
+	if len(u.tags) != 0 || strings.Contains(render(u, sc), "Space 标记") {
+		t.Fatal("device focus should not mark a process")
+	}
+	keys(u, "d v")
+	if !u.taggedOnly {
+		t.Fatal("expected filtered view")
+	}
+	fresh := newState(Config{})
+	fresh.push(u.snap)
+	if len(fresh.tags) != 0 || len(fresh.rows) != 8 {
+		t.Fatal("marks leaked into a new session")
+	}
+	missing := monitor.DemoFrame(2)
+	missing.Processes = nil
+	u.push(missing)
+	if u.taggedOnly || len(u.tags) != 0 {
+		t.Fatal("marks retained after processes disappeared")
+	}
+}
+
 func TestInteraction(t *testing.T) {
 	u := newState(Config{})
 	u.push(monitor.DemoFrame(1))

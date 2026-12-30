@@ -28,7 +28,7 @@ def check_cli():
     assert "hcutop" in run("--version")
     assert "github.com/gdamore/tcell" in run("--licenses")
     assert "8 devices" in run("--demo", "-1")
-    records = run("--demo", "--json", "--count", "2", "-i", "1").splitlines()
+    records = run("--demo", "--json", "--count", "2").splitlines()
     assert len(records) == 2
     for raw in records:
         obj = json.loads(raw)
@@ -97,7 +97,7 @@ def check_terminal():
 
     try:
         initial = expect(b"train.py")
-        for marker in (b"K100_AI", b"6.3.31-V1.5.3", b"26.04.1", b"1.19.0",
+        for marker in (b"1s", b"K100_AI", b"6.3.31-V1.5.3", b"26.04.1", b"1.19.0",
                        b"5.15.0-139-generic", b"HYHAL", b"VBIOS", b"Firmware"):
             assert marker in initial, marker
         expect(b"SDMA2", b"5")

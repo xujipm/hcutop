@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/xujipm/hcutop/internal/model"
 )
@@ -26,6 +27,22 @@ func execute(t *testing.T, want int, args ...string) string {
 		t.Fatal(err.String())
 	}
 	return out.String()
+}
+
+func TestDefaultRefresh(t *testing.T) {
+	for _, args := range [][]string{nil, {"--demo"}, {"--watch"}, {"--json", "--count", "2"}, {"--replay", "report.json"}} {
+		opts, err := parse(args)
+		if err != nil || opts.ui.Interval != time.Second {
+			t.Fatalf("default interval %v, got %v (%v)", args, opts.ui.Interval, err)
+		}
+	}
+	opts, err := parse([]string{"-i", "5s"})
+	if err != nil || opts.ui.Interval != 5*time.Second {
+		t.Fatal(opts, err)
+	}
+	if !strings.Contains(usage, "(default 1s)") || !strings.Contains(usage, "mark/unmark") {
+		t.Fatal(usage)
+	}
 }
 
 func TestBadArguments(t *testing.T) {

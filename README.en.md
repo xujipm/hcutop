@@ -10,21 +10,45 @@ A read-only terminal monitor for Hygon HCU / DCU servers. Inspect a cluster node
 
 ## Try it
 
+**The default delay is one second after each completed sample.** Use `-` for slower sampling, `+` for faster sampling and `p` to pause or resume.
+
+For package updates, configure the project's [signed yum/dnf source](https://xujipm.github.io/hcutop/#yum) or [signed apt source](https://xujipm.github.io/hcutop/#apt). Install with `sudo yum install hcutop` or `sudo apt update && sudo apt install hcutop`. Both install to `/usr/bin/hcutop`. Check `type -a hcutop` for an older manual installation in your path.
+
+Alternatively, in a Linux Python 3 virtual environment, use the project's own [pip index](https://xujipm.github.io/hcutop/simple/hcutop/). This command leaves the default index unchanged.
+
+```sh
+python3 -m pip install --upgrade --index-url https://xujipm.github.io/hcutop/simple/ hcutop
+hcutop --version
+```
+
+### Single-file or offline installation
+
 Download [Linux x86-64](https://github.com/xujipm/hcutop/releases/latest/download/hcutop-linux-amd64) or [Linux ARM64](https://github.com/xujipm/hcutop/releases/latest/download/hcutop-linux-arm64) with the matching [checksums](https://github.com/xujipm/hcutop/releases/latest/download/SHA256SUMS). Choose the architecture of the **host CPU**. The following example is for an empty directory on x86-64 Linux with GNU coreutils.
 
 ```sh
-base=https://github.com/xujipm/hcutop/releases/download/v0.2.0
+base=https://github.com/xujipm/hcutop/releases/download/v0.3.0
 curl -fLO "$base/hcutop-linux-amd64" &&
 curl -fLO "$base/SHA256SUMS" &&
 grep '  hcutop-linux-amd64$' SHA256SUMS | sha256sum -c - &&
-install -Dm755 hcutop-linux-amd64 "$HOME/.local/bin/hcutop"
-export PATH="$HOME/.local/bin:$PATH"
+install -Dm755 hcutop-linux-amd64 "$HOME/.local/bin/hcutop" &&
+export PATH="$HOME/.local/bin:$PATH" &&
+hcutop --version
 hcutop --demo
 ```
 
 For an air-gapped node, copy the binary and checksum file to the server and start at the `grep` step. For ARM64, replace `amd64` with `arm64` throughout.
 
 **First live use** — Start as a regular user with `hcutop --backend sysfs --no-processes -1`. Run `hcutop --doctor` to identify the data source, card numbering, process visibility and missing fields. `hcutop --backend sysfs -i 5s` is a conservative starting point for a busy host. See the [validation report](docs/validation.md). Public reports, simulated sysfs/KFD trees and Linux executables have been tested. Training throughput, inference latency and driver behavior on physical Hygon hardware remain unverified.
+
+## Follow a few processes
+
+In the overview, move between processes with `↑` and `↓` or `j` and `k`. Press `d` if the device table has focus. Use `Space` to add or remove a `*` on each worker you want to compare, even if sorting changes. Press `v` to show only marked processes and press it again to restore the list. Other filters still apply. The tree keeps ancestors for context.
+
+In the overview, `Esc` clears active filters first. With no filters it clears all marks. Marks disappear when the process drops out of the sample or you exit hcutop. They do not send signals, change scheduling or write to devices.
+
+Try `hcutop --demo --lang en` and press `Space` → `j` → `Space` → `v`.
+
+![Comparing memory and CPU use for two marked workers](docs/images/marked-en.png)
 
 ## Check the node and its cards
 
@@ -57,7 +81,7 @@ Version probes are cached. `--backend sysfs` never runs hy-smi, so its version r
 hcutop -1 -d 0,2-4
 hcutop --user "$(id -un)" --sort vram
 hcutop --ascii --no-color --no-mouse --layout compact
-hcutop --json --count 30 -i 2s > run.ndjson
+hcutop --json --count 30 > run.ndjson
 hcutop --replay run.ndjson
 hcutop --replay hy-smi.txt -1
 hcutop --prometheus
@@ -65,7 +89,7 @@ hcutop --help
 ```
 
 - `auto` prefers Linux DRM, hwmon and KFD. It may use the system's `hy-smi` for PCI mapping, process data or device telemetry. `--backend sysfs` never starts the vendor utility. The `drm` ID space uses the literal number in `cardN`, which can differ from the `hy-smi` index.
-- The collector waits two seconds after each sample by default. It serializes queries, backs off on errors in the UI and marks stale readings. It has no device controls or workload signal commands. Monitoring has a cost. Measure application performance on your driver and workload before wider deployment.
+- The collector waits one second after each sample by default. `-i` accepts delays from 1 to 60 seconds. It serializes queries, backs off on errors in the UI and marks stale readings. It has no device controls or workload signal commands. Monitoring has a cost. Measure application performance on your driver and workload before wider deployment.
 - `--` indicates missing readings. Process CPU uses two snapshots and can exceed 100%. Per-process HCU utilization depends on driver output. The monitor does not infer it from total device usage.
 - `--args` opts into command-line collection and may reveal secrets. Use `--no-processes` for device and host readings only. JSON includes local machine and user information. Prometheus mode emits device metrics to stdout without opening a port.
 - See the [collector reference](docs/compatibility.md) for the fixed command lists, format sources and JSON units.

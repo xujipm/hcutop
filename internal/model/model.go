@@ -12,7 +12,7 @@ import (
 )
 
 const Schema = "hcutop/v1"
-const Version = "0.2.0"
+const Version = "0.3.0"
 const MiB = 1024 * 1024
 
 type Value = *float64

@@ -12,6 +12,8 @@ import (
 	"github.com/xujipm/hcutop/internal/monitor"
 )
 
+const DefaultInterval = time.Second
+
 type Config struct {
 	Interval             time.Duration
 	Sort                 model.Sort
@@ -85,7 +87,7 @@ func newState(cfg Config) *state {
 		cfg.Sort.Column = "vram"
 	}
 	if cfg.Interval <= 0 {
-		cfg.Interval = 2 * time.Second
+		cfg.Interval = DefaultInterval
 	}
 	if cfg.Window <= 0 {
 		cfg.Window = historyLen
@@ -394,6 +396,13 @@ func (u *state) cycleSort(n int) {
 
 func (u *state) filterLabel() string {
 	var labels []string
+	if len(u.tags) > 0 {
+		format := u.tr("* %d marked", "* 已标记 %d")
+		if u.taggedOnly {
+			format = u.tr("* marked only (%d)", "* 只看标记 (%d)")
+		}
+		labels = append(labels, fmt.Sprintf(format, len(u.tags)))
+	}
 	if u.isolated != nil {
 		labels = append(labels, fmt.Sprintf("HCU=%d", u.isolated.ID))
 	}
@@ -402,13 +411,6 @@ func (u *state) filterLabel() string {
 	}
 	if u.query != "" {
 		labels = append(labels, "match="+u.query)
-	}
-	if len(u.tags) > 0 {
-		word := "marked"
-		if u.taggedOnly {
-			word = "only marked"
-		}
-		labels = append(labels, fmt.Sprintf("%d %s", len(u.tags), word))
 	}
 	return strings.Join(labels, "  ")
 }

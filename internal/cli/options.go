@@ -48,7 +48,7 @@ Output
   --prometheus                 Emit a single Prometheus text snapshot
   --count N                    Emit N samples, then stop
   --watch                      Repeat plain text or JSON until interrupted
-  -i, --interval DURATION      Delay between samples, 1s to 60s (default 2s)
+  -i, --interval DURATION      Delay between samples, 1s to 60s (default 1s)
   --layout auto|full|compact   Terminal density
   --lang auto|en|zh            Interface language (auto uses the locale)
   --no-color, --ascii          Plain colors or ASCII charts for SSH
@@ -63,6 +63,7 @@ Offline
 
 Interactive: 1 overview  2 history  3 tree  4 users  5 system and firmware
              d devices  i isolate  s search  Enter details  p pause  ? help  q quit
+             Space mark/unmark process  v toggle marked only  Esc clear filters/marks
 `
 
 type options struct {
@@ -92,7 +93,7 @@ func parse(args []string) (options, error) {
 		fs.StringVar(&devices, name, "", "")
 	}
 	for _, name := range []string{"interval", "i"} {
-		fs.StringVar(&interval, name, "2s", "")
+		fs.StringVar(&interval, name, ui.DefaultInterval.String(), "")
 	}
 	for _, name := range []string{"user", "u"} {
 		fs.StringVar(&o.filter.User, name, "", "")

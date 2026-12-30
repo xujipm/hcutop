@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -184,6 +185,13 @@ func (u *state) footer(c canvas) {
 		text = fmt.Sprintf(" %s    %d samples max    z zoom", c.glyph("HCU ━  VRAM ┄", "HCU / VRAM"), u.Window)
 	case u.tab == system:
 		text = u.tr(" Versions from the current sample   -- unavailable", " 当前采样的环境与设备版本   -- 表示不可用")
+	case len(u.tags) > 0 && !u.devicesActive() && (u.tab == overview || u.tab == tree):
+		if u.taggedOnly {
+			text = u.tr(" * Marked only    v show all    Space unmark", " * 只看标记    v 恢复列表    空格取消标记")
+		} else {
+			text = u.tr(" * Marked    v show marked only    Space toggle mark", " * 已标记    v 只看标记    空格添加或取消")
+		}
+		st = ink(gold)
 	case s.Source == "demo":
 		text = u.tr(" Synthetic data   No hardware access", " 模拟数据   未访问硬件")
 	case s.Source == "replay":
@@ -207,6 +215,16 @@ func (u *state) footer(c canvas) {
 	}
 	if u.tab == users {
 		keys[2].v = u.tr("Filter", "筛选")
+	}
+	if u.devicesActive() || u.tab == users {
+		keys = slices.Delete(keys, 7, 8)
+	} else if len(u.tags) > 0 {
+		label := u.tr("Marked only", "只看标记")
+		if u.taggedOnly {
+			label = u.tr("Show all", "恢复列表")
+		}
+		mark := keys[7]
+		keys = slices.Insert(slices.Delete(keys, 7, 8), 2, hint{"v", label}, mark)
 	}
 	if u.tab == system {
 		keys = []hint{keys[0], keys[1], {"Esc", u.tr("Back", "返回")}, {"j/k", u.tr("Scroll", "滚动")}, {"PgUp/Dn", u.tr("Page", "翻页")}, keys[4]}
