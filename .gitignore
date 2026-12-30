@@ -1,0 +1,6 @@
+/bin/
+/dist/
+/hcutop
+*.test
+coverage.*
+.DS_Store
