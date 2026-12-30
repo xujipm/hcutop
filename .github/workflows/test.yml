@@ -1,0 +1,42 @@
+name: Linux checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux / Go 1.27
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: true
+      - name: Check format and dependencies
+        run: |
+          test -z "$(gofmt -l cmd internal)"
+          go mod download
+          go mod verify
+          go mod tidy
+          python3 scripts/notices.py
+          git diff --exit-code -- go.mod go.sum internal/cli/notices.txt
+          go vet ./...
+      - name: Test with the race detector
+        run: go test -race -cover ./...
+      - name: Build static Linux binaries
+        run: |
+          ./scripts/build.sh
+          cd dist
+          sha256sum -c SHA256SUMS
+      - name: Check the packaged CLI, driver fixture and PTY
+        run: python3 scripts/smoke.py ./dist/hcutop-linux-amd64
