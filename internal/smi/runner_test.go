@@ -11,7 +11,7 @@ import (
 )
 
 func TestReadOnlyQuerySet(t *testing.T) {
-	allow := " --showuse --showmeminfo vram --showtemp --showpower --showmaxpower --showclocks --showbus --showproductname --json --showpids "
+	allow := " --showuse --showmeminfo vram --showtemp --showpower --showmaxpower --showclocks --showbus --showproductname --json --showpids --showdriverversion --showvbios --showfwinfo --version "
 	for q := fullJSON; q <= processes; q++ {
 		for _, arg := range args(q) {
 			if !strings.Contains(allow, " "+arg+" ") {

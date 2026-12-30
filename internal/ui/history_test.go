@@ -93,7 +93,9 @@ func TestMouseAndUnknownCounts(t *testing.T) {
 	s.Normalize()
 	u.push(s)
 	grid := render(u, sc)
-	if !strings.Contains(grid, "4010203") || !s.PartialProcesses || !strings.HasSuffix(strings.TrimSpace(strings.Split(grid, "\n")[5]), "--") {
+	lines := strings.Split(grid, "\n")
+	deviceLine := slices.IndexFunc(lines, func(line string) bool { return strings.Contains(line, "K100_AI") })
+	if !strings.Contains(grid, "4010203") || !s.PartialProcesses || deviceLine < 0 || !strings.HasSuffix(strings.TrimSpace(lines[deviceLine]), "--") {
 		t.Fatal(grid)
 	}
 	click := func(action string, index int) {

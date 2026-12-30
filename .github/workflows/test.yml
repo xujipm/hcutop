@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Optional published version to verify on both Linux architectures, e.g. v0.1.0'
+        description: 'Optional published version to verify on both Linux architectures, e.g. v0.2.0'
         required: false
         type: string
 

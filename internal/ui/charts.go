@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"strconv"
@@ -143,7 +144,10 @@ func (u *state) cardDetails(c canvas) {
 	c.put(1, 3, ink(white), fmt.Sprintf("VRAM %s MiB   Power %s W   Mode %s %s", ratio(d.Used, d.Total), ratio(d.Power, d.Cap), d.Mode, d.Perf))
 	c.put(1, 4, ink(white), fmt.Sprintf("Temp %s  Hotspot %s  Memory %s  Core %s", value(d.Temp, "C"), value(d.Junction, "C"), value(d.MemTemp, "C"), value(d.Core, "C")))
 	c.put(1, 5, ink(muted), fmt.Sprintf("SCLK %s  MCLK %s  Dec %s  Enc %s  %s", value(d.SCLK, " MHz"), value(d.MCLK, " MHz"), percent(d.Decode), percent(d.Encode), d.Health))
-	y := u.detailCharts(c, 6, u.hist.cards[d.ID], [4]string{"HCU", "VRAM", "Temp", "Power"}, [4]string{percent(d.Util), percent(d.Memory), value(d.Temp, "C"), value(d.Power, "W")}, [4]float64{100, 100, 100, model.Get(d.Cap)})
+	versionGrid(c, 6, []versionField{{"Driver", cmp.Or(d.Driver, u.snap.System.Driver)}, {"VBIOS", d.VBIOS}})
+	c.put(1, 7, ink(blue), "Firmware")
+	c.put(11, 7, ink(white), elide(c, cmp.Or(d.FirmwareText(), "--"), c.w-12))
+	y := u.detailCharts(c, 8, u.hist.cards[d.ID], [4]string{"HCU", "VRAM", "Temp", "Power"}, [4]string{percent(d.Util), percent(d.Memory), value(d.Temp, "C"), value(d.Power, "W")}, [4]float64{100, 100, 100, model.Get(d.Cap)})
 	if c.h-y < 5 {
 		return
 	}

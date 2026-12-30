@@ -30,6 +30,7 @@ func DemoFrame(step int) model.Snapshot {
 	n := float64(step)
 	f := model.Num
 	s := model.Snapshot{Time: time.Now(), Source: "demo", IDSpace: "demo", ProcSource: "demo"}
+	s.System = model.SystemInfo{OS: "Ubuntu 22.04.5 LTS", Kernel: "5.15.0-139-generic", Driver: "6.3.31-V1.5.3", DTK: "26.04.1", SMI: "1.19.0", HYHAL: "1.4.2"}
 	s.Host = model.Host{Name: "node-08", CPU: f(wave(n, 46, 22)), RAM: f(wave(n*.35, 375822, 24813)), Total: f(1048576), Swap: f(0), SwapTotal: f(32768), Load: []float64{46.62, 40.15, 36.57}, Uptime: f(1946010 + n*2)}
 	s.Parents = []model.Process{
 		{PID: 1, Name: "systemd", User: "root", State: "S"},
@@ -82,6 +83,7 @@ func DemoFrame(step int) model.Snapshot {
 		temp := wave(n*.62+t, 38+util*.35, 3)
 		watts := wave(n+t, 45+util*2.9, 11)
 		dev := model.Device{ID: id, Name: "K100_AI", Bus: fmt.Sprintf("0000:%02x:00.0", 0x18+id*16), DeviceID: "0x6320", Used: f(math.Round(mem)), Total: f(65520), Util: f(util),
+			VBIOS: "6.312.002400Q.984889", Firmware: map[string]string{"SMC": "00.04.06.00", "MEC": "48", "MEC2": "48", "RLC": "2", "SDMA": "12", "SDMA2": "12"},
 			Temp: f(temp), Junction: f(temp + 7), MemTemp: f(temp - 4), Power: f(watts), Cap: f(350), SCLK: f(600 + math.Round(util*10)), MCLK: f(1200), Mode: "Normal", Perf: "auto"}
 		s.Devices = append(s.Devices, dev)
 		if id == 7 {

@@ -73,7 +73,7 @@ func TestLayout(t *testing.T) {
 				t.Fatal(body)
 			}
 		}
-		for tab := 0; tab < 4; tab++ {
+		for tab := overview; tab <= system; tab++ {
 			u.changeTab(tab)
 			render(u, screen)
 			u.enter()

@@ -17,7 +17,7 @@ import (
 	"github.com/xujipm/hcutop/internal/ui"
 )
 
-const Version = "0.1.0"
+const Version = model.Version
 const usage = `hcutop — read-only Hygon HCU / DCU monitor
 
 Usage: hcutop [options]
@@ -31,7 +31,7 @@ Live inputs
   --timeout DURATION           Shared query deadline, e.g. 5s (default 5s)
   --no-processes               Read device and host counters only
   --args                       Include command arguments; may expose secrets
-  --doctor                     Inspect one sample and report coverage
+  --doctor                     Inspect version sources and metric coverage
   --readonly                   Always enabled, accepted for nvitop users
 
 Selection
@@ -61,8 +61,8 @@ Offline
   -V, --version                Print version
   -h, --help                   Show this help
 
-Interactive: 1 overview  2 history  t tree  u users  d devices  s search
-             i isolate  Enter details  p pause  ? help  q quit. No job-control keys.
+Interactive: 1 overview  2 history  3 tree  4 users  5 system and firmware
+             d devices  i isolate  s search  Enter details  p pause  ? help  q quit
 `
 
 type options struct {
@@ -177,6 +177,7 @@ func parse(args []string) (options, error) {
 	// lookup or read private process details that we are going to discard.
 	if o.prometheus {
 		o.live.NoProcesses = true
+		o.live.SkipVersions = true
 	}
 	if o.doctor || o.live.NoProcesses {
 		o.live.Args = false

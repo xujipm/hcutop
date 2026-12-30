@@ -120,6 +120,10 @@ func set(d *model.Device, raw, val string) {
 		return
 	}
 	switch k {
+	case "driverversion", "hcudriverversion", "dcudriverversion":
+		d.Driver = versionValue(val)
+	case "vbios", "vbiosversion":
+		d.VBIOS = versionValue(val)
 	case "deviceid":
 		d.DeviceID = model.Clean(val, 32)
 	case "cardseries", "productname", "name", "cardmodel", "devicename", "model":
@@ -161,6 +165,10 @@ func set(d *model.Device, raw, val string) {
 	case "health", "healthstatus", "healthstate":
 		d.Health = model.Clean(val, 64)
 	default:
+		if component := firmwareComponent(k); component != "" {
+			d.AddFirmware(component, versionValue(val))
+			return
+		}
 		if strings.HasPrefix(k, "vis") || strings.Contains(k, "visible") {
 			return
 		}
@@ -192,14 +200,14 @@ func scalar(v any) string {
 	return ""
 }
 
-func (ds deviceSet) addJSON(data any, id int, depth int) {
+func (ds deviceSet) addJSON(data any, id int, depth int, sys *model.SystemInfo) {
 	if depth > 6 {
 		return
 	}
 	switch v := data.(type) {
 	case []any:
 		for _, record := range v {
-			ds.addJSON(record, -1, depth+1)
+			ds.addJSON(record, -1, depth+1, sys)
 		}
 	case map[string]any:
 		if id < 0 {
@@ -214,15 +222,26 @@ func (ds deviceSet) addJSON(data any, id int, depth int) {
 		}
 		for k, x := range v {
 			if m := card.FindStringSubmatch(k); m != nil {
-				ds.addJSON(x, index(m[1]), depth+1)
+				ds.addJSON(x, index(m[1]), depth+1, sys)
 				continue
 			}
 			if id >= 0 {
 				if val := scalar(x); val != "" {
 					set(ds.get(id), k, val)
+				} else if key(k) == "firmware" || key(k) == "firmwareversions" {
+					if fw, ok := x.(map[string]any); ok {
+						for name, v := range fw {
+							ds.get(id).AddFirmware(name, versionValue(scalar(v)))
+						}
+					}
 				}
-			} else if k == "devices" || k == "cards" || k == "gpus" || k == "data" {
-				ds.addJSON(x, -1, depth+1)
+			} else {
+				switch key(k) {
+				case "devices", "cards", "gpus", "data", "system", "versions":
+					ds.addJSON(x, -1, depth+1, sys)
+				default:
+					setSystem(sys, k, scalar(x))
+				}
 			}
 		}
 	}
@@ -255,7 +274,7 @@ func extractJSON(raw []byte) any {
 	return nil
 }
 
-func (ds deviceSet) text(raw []byte) {
+func (ds deviceSet) text(raw []byte, sys *model.SystemInfo) {
 	var header []string
 	for line := range strings.SplitSeq(string(raw), "\n") {
 		line = strings.TrimSpace(strings.Trim(line, "|"))
@@ -265,6 +284,9 @@ func (ds deviceSet) text(raw []byte) {
 			}
 			header = nil
 			continue
+		}
+		if k, v, ok := strings.Cut(line, ":"); ok && len(k) < 64 {
+			setSystem(sys, k, v)
 		}
 		cols := strings.Fields(strings.ReplaceAll(line, "|", " "))
 		if len(cols) < 2 {
@@ -300,20 +322,27 @@ func (ds deviceSet) text(raw []byte) {
 // Devices accepts JSON, per-card key/value logs, or a summary table. Records
 // containing only identification fields are useful for matching PCI BDFs.
 func Devices(raw []byte) []model.Device {
+	devices, _ := Report(raw)
+	return devices
+}
+
+// Report keeps global metadata separate from per-card fields.
+func Report(raw []byte) ([]model.Device, model.SystemInfo) {
 	raw = ansi.ReplaceAll(raw, nil)
 	ds := deviceSet{}
+	var sys model.SystemInfo
 	if obj := extractJSON(raw); obj != nil {
-		ds.addJSON(obj, -1, 0)
+		ds.addJSON(obj, -1, 0, &sys)
 	}
-	ds.text(raw)
+	ds.text(raw, &sys)
 	out := make([]model.Device, 0, len(ds))
 	for _, d := range ds {
-		if !d.Measured() && d.Name == "" && d.DeviceID == "" && d.Bus == "" && d.Total == nil && d.Junction == nil && d.Core == nil {
+		if !d.Measured() && d.Name == "" && d.DeviceID == "" && d.Bus == "" && d.Total == nil && d.Junction == nil && d.Core == nil && d.VBIOS == "" && len(d.Firmware) == 0 && d.Driver == "" {
 			continue
 		}
 		d.Normalize()
 		out = append(out, *d)
 	}
 	slices.SortFunc(out, func(a, b model.Device) int { return a.ID - b.ID })
-	return out
+	return out, sys
 }

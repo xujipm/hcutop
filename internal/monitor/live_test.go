@@ -114,7 +114,7 @@ func TestTemperatureChannelLabels(t *testing.T) {
 	put(t, hw+"temp3_input", "53333")
 	put(t, hw+"temp4_label", "HBM")
 	put(t, hw+"temp4_input", "67800")
-	d := fs.discover()[0].sample("")
+	d := fs.discover(false)[0].sample("")
 	if model.Get(d.Temp) != 74.1 || model.Get(d.Junction) != 55.6 || model.Get(d.MemTemp) != 67.8 || d.Core != nil {
 		t.Fatal(d)
 	}
@@ -131,9 +131,12 @@ func TestPCIMappingAndNoSteadyChild(t *testing.T) {
 	bin := fs.etc + "/hy-smi"
 	put(t, bin, `#!/bin/sh
 echo "$*" >> "$CALL_LOG"
+echo 'Driver Version: 6.3.31-V1.5.3'
 echo 'HCU[0] : PCI Bus: 0000:66:00.0'
 echo 'HCU[1] : PCI Bus: 0000:57:00.0'
 echo 'HCU[1] : Card Series: K100_AI'
+echo 'HCU[1] : VBIOS version: 1.2.3'
+echo 'HCU[1] : SMC Firmware Version: 00.05.00.00'
 `)
 	if err := os.Chmod(bin, 0700); err != nil {
 		t.Fatal(err)
@@ -147,8 +150,11 @@ echo 'HCU[1] : Card Series: K100_AI'
 		if err != nil || s.IDSpace != "hy-smi" || s.Devices[1].Name != "K100_AI" || s.Processes[0].Devices[0] != 1 || s.ProcSource != "kfd" {
 			t.Fatal(s, err)
 		}
+		if s.System.Driver != "6.3.31-V1.5.3" || s.Devices[1].VBIOS != "1.2.3" || s.Devices[1].Firmware["SMC"] != "00.05.00.00" || s.Devices[0].VBIOS != "" {
+			t.Fatal("metadata on wrong card", s)
+		}
 	}
-	if log := text(fs.etc + "/log"); log != "--showbus --showproductname" {
+	if log := text(fs.etc + "/log"); log != "--showbus --showproductname --showdriverversion --showvbios --showfwinfo\n--version" {
 		t.Fatalf("unexpected repeated calls: %s", log)
 	}
 	if align(l.cards, []model.Device{{Bus: "0000:66:00.0"}, {Bus: "0000:66:00.0"}}) {
@@ -208,13 +214,13 @@ func TestSuspendSkipsVendorAndSensors(t *testing.T) {
 	fs := tempRoots(t)
 	d := fakeDRM(t, fs, 1, 0x23, 721)
 	bin := fs.etc + "/hy-smi"
-	put(t, bin, "#!/bin/sh\necho called > \"$CALL_LOG\"\necho 'HCU[0] : PCI Bus: 0000:23:00.0'\n")
+	put(t, bin, "#!/bin/sh\necho called > \"$CALL_LOG\"\necho 'HCU[0] : PCI Bus: 0000:23:00.0'\necho 'Driver Version: 6.3.1'\n")
 	if err := os.Chmod(bin, 0700); err != nil {
 		t.Fatal(err)
 	}
 	log := fs.etc + "/log"
 	t.Setenv("CALL_LOG", log)
-	l, err := newLive(Options{Backend: "auto", Path: bin, NoProcesses: true, Timeout: time.Second}, fs)
+	l, err := newLive(Options{Backend: "auto", Path: bin, NoProcesses: true, Timeout: 5 * time.Second}, fs)
 	if err != nil {
 		t.Fatal(err)
 	}

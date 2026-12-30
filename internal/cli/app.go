@@ -156,6 +156,7 @@ func run(ctx context.Context, o options, out io.Writer, tty bool) error {
 
 func doctor(w io.Writer, s model.Snapshot) error {
 	var b strings.Builder
+	versionLines(&b, s.System, true)
 	fmt.Fprintf(&b, "Device source: %s   IDs: %s   Processes: %s   Sample: %d ms\n", s.Source, s.IDSpace, s.ProcSource, s.SampleMS)
 	count := "--"
 	if s.ProcKnown() {
@@ -181,6 +182,7 @@ func doctor(w io.Writer, s model.Snapshot) error {
 			info = "missing: " + strings.Join(missing, ", ")
 		}
 		fmt.Fprintf(&b, "  %2d  %-12s  %-14s  %s\n", d.ID, d.Name, d.Bus, info)
+		fmt.Fprintf(&b, "      %s\n", cardVersions(d))
 	}
 	for _, warning := range s.Warnings {
 		fmt.Fprintln(&b, "Warning:", warning)

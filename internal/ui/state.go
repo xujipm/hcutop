@@ -26,6 +26,7 @@ const (
 	graphs
 	tree
 	users
+	system
 )
 
 type procRow struct {
@@ -59,6 +60,7 @@ type state struct {
 	tab                       int
 	help                      bool
 	helpOffset                int
+	systemOffset              int
 	detail                    string
 	deviceFocus               bool
 	card                      int
@@ -186,7 +188,7 @@ func (u *state) remember() {
 
 // Keep the rest of the node in view when inspecting a slow worker.
 func (u *state) isolate() {
-	if u.card >= len(u.snap.Devices) {
+	if u.card >= len(u.snap.Devices) || u.tab == system {
 		return
 	}
 	if u.isolated != nil && (!u.devicesActive() || u.snap.Devices[u.card].ID == u.isolated.ID) {
@@ -322,6 +324,8 @@ func (u *state) enter() {
 		return
 	}
 	switch {
+	case u.tab == system:
+		return
 	case u.tab == users:
 		if u.uid < len(u.accounts) {
 			u.user = u.accounts[u.uid].name
@@ -342,6 +346,7 @@ func (u *state) changeTab(n int) {
 	u.detail = ""
 	u.help = false
 	u.skip = 0
+	u.systemOffset = 0
 	u.deviceFocus = n == graphs
 	u.rebuild()
 }
@@ -354,6 +359,8 @@ func (u *state) move(n int) {
 	switch {
 	case u.help:
 		u.helpOffset = max(0, u.helpOffset+n)
+	case u.tab == system:
+		u.systemOffset = max(0, u.systemOffset+n)
 	case u.devicesActive():
 		u.card = clampIndex(u.card+n, len(u.snap.Devices))
 	case u.tab == users:
@@ -365,7 +372,7 @@ func (u *state) move(n int) {
 }
 
 func (u *state) toggleTag() {
-	if u.pos >= len(u.rows) || u.rows[u.pos].ancestor || u.devicesActive() || u.tab == users {
+	if u.pos >= len(u.rows) || u.rows[u.pos].ancestor || u.devicesActive() || u.tab == users || u.tab == system {
 		return
 	}
 	if u.tags[u.selected] {

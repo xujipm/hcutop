@@ -16,11 +16,12 @@ type Source interface {
 }
 
 type Options struct {
-	Backend     string
-	Path        string
-	Timeout     time.Duration
-	NoProcesses bool
-	Args        bool
+	Backend      string
+	Path         string
+	Timeout      time.Duration
+	NoProcesses  bool
+	SkipVersions bool
+	Args         bool
 }
 
 type Live struct {
@@ -34,6 +35,10 @@ type Live struct {
 	suppressPIDs  time.Time
 	pidFailure    string
 	retryProbe    time.Time
+	platform      model.SystemInfo
+	inventory     []model.Device
+	inspected     bool
+	checkedSMI    bool
 }
 
 func NewLive(o Options) (*Live, error) {
@@ -56,6 +61,9 @@ func newLive(o Options, fs roots) (*Live, error) {
 			l.cli = &smi.Client{Path: bin, Timeout: o.Timeout}
 		}
 	}
+	if !o.SkipVersions {
+		l.platform = fs.systemInfo(l.Path())
+	}
 	l.host.prime()
 	return l, nil
 }
@@ -69,21 +77,23 @@ func (l *Live) Path() string {
 
 func (l *Live) discover() {
 	l.prevDiscovery = time.Now()
-	if l.opts.Backend == "hy-smi" {
-		l.mode = "hy-smi"
-		return
-	}
-	cards := l.fs.discover()
-	if !l.opts.NoProcesses && len(cards) != 0 {
+	cards := l.fs.discover(l.opts.Backend == "hy-smi")
+	if l.opts.Backend != "hy-smi" && !l.opts.NoProcesses && len(cards) != 0 {
 		l.fs.mapKFD(cards)
 	}
 	if l.mode != "" && slices.EqualFunc(l.cards, cards, func(a, b drmDevice) bool {
-		return a.base == b.base && a.bus == b.bus && a.gpuID == b.gpuID && a.hw == b.hw && a.tempFiles == b.tempFiles && a.deviceID == b.deviceID
+		return a.base == b.base && a.bus == b.bus && a.driver == b.driver && a.gpuID == b.gpuID && a.hw == b.hw && a.tempFiles == b.tempFiles && a.deviceID == b.deviceID
 	}) && (l.retryProbe.IsZero() || time.Now().Before(l.retryProbe)) {
 		return
 	}
 	l.retryProbe = time.Time{}
+	l.inventory = nil
+	l.inspected = false
 	l.cards = cards
+	if l.opts.Backend == "hy-smi" {
+		l.mode = "hy-smi"
+		return
+	}
 	l.mode = "sysfs"
 	l.space = "drm"
 	if l.opts.Backend == "auto" && l.cli != nil {
@@ -98,7 +108,7 @@ func (l *Live) devices(ctx context.Context, s *model.Snapshot) error {
 	if l.mode == "" || time.Since(l.prevDiscovery) >= time.Minute {
 		l.discover()
 	}
-	// In auto mode an SMI call would touch all cards, including a suspended one.
+	// An SMI call could touch all cards, including a suspended one.
 	// Kernel counters let us skip just that device, leaving its readings unknown.
 	skip := make([]string, len(l.cards))
 	sleeping := false
@@ -106,7 +116,12 @@ func (l *Live) devices(ctx context.Context, s *model.Snapshot) error {
 		skip[i] = d.skipReason()
 		if skip[i] != "" {
 			sleeping = true
+		} else if !d.ready && l.opts.Backend != "hy-smi" {
+			l.cards[i].prepareSensors()
 		}
+	}
+	if sleeping && l.opts.Backend == "hy-smi" {
+		return errors.New("skipped hy-smi while a Hygon card is suspended or transitioning; use --backend sysfs for active cards")
 	}
 	var cached []model.Device
 	if l.mode == "probe" && !sleeping {
@@ -120,8 +135,8 @@ func (l *Live) devices(ctx context.Context, s *model.Snapshot) error {
 		}
 		if complete {
 			l.mode = "sysfs"
-			ids, err := l.cli.Identify(ctx)
-			if err == nil && align(l.cards, ids) {
+			err := l.identify(ctx)
+			if align(l.cards, l.inventory) {
 				l.space = "hy-smi"
 				for i, d := range l.cards {
 					cached[i].ID = d.id
@@ -129,8 +144,7 @@ func (l *Live) devices(ctx context.Context, s *model.Snapshot) error {
 						cached[i].Name = d.name
 					}
 				}
-			}
-			if err != nil {
+			} else if err != nil {
 				s.Warn("PCI lookup failed; using kernel metrics")
 			}
 		} else {
@@ -239,6 +253,7 @@ func (l *Live) Read(ctx context.Context) (model.Snapshot, error) {
 		return model.Snapshot{}, err
 	}
 	l.processes(sample, &s)
+	l.versions(sample, &s)
 	if err := ctx.Err(); err != nil {
 		return model.Snapshot{}, err
 	}

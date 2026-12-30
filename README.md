@@ -5,7 +5,7 @@
 [![Linux checks](https://github.com/xujipm/hcutop/actions/workflows/test.yml/badge.svg)](https://github.com/xujipm/hcutop/actions/workflows/test.yml)
 [下载](https://github.com/xujipm/hcutop/releases/latest) · [English](README.en.md) · [数据来源与兼容性](docs/compatibility.md) · [验证记录与实机验收](docs/validation.md)
 
-![hcutop 中文总览，八张卡、主机负载、历史曲线和多卡进程](docs/images/overview-zh.png)
+![hcutop 中文总览，版本信息、八张卡的型号、主机负载、历史曲线和多卡进程](docs/images/overview-zh.png)
 
 *上图来自 `hcutop --demo --lang zh`。模拟数据用于展示界面。真实节点的指标取决于驱动版本和当前用户权限。*
 
@@ -20,7 +20,7 @@
 在 x86-64 Linux 的空目录中执行以下命令。内网节点可先在联网机器下载同一版本的程序和校验文件，拷入后从 `grep` 这行开始。ARM64 把文件名中的 `amd64` 换成 `arm64`。
 
 ```sh
-base=https://github.com/xujipm/hcutop/releases/download/v0.1.0
+base=https://github.com/xujipm/hcutop/releases/download/v0.2.0
 curl -fLO "$base/hcutop-linux-amd64" &&
 curl -fLO "$base/SHA256SUMS" &&
 grep '  hcutop-linux-amd64$' SHA256SUMS | sha256sum -c - &&
@@ -35,6 +35,23 @@ hcutop --lang zh                  # 交互监控，按 ? 看帮助，q 退出
 ```
 
 > **生产节点建议**　先以普通用户运行 `hcutop --backend sysfs --no-processes -1`。确认读数后，用 `hcutop --backend sysfs -i 5s` 低频观察。该模式不启动 `hy-smi`。本版本已做 Linux 容器、模拟内核和公开输出回放测试，尚未在海光实卡上测量训练吞吐或推理延迟。只读查询也有开销，首次上线请按[实机验收步骤](docs/validation.md#实机验收)检查。
+
+## 核对节点环境
+
+总览的 `MODEL` 列逐卡显示型号。设备表上方直接列出 **驱动、DTK、hy-smi、Linux 内核**，常用窗口还会显示系统发行版、HYHAL、VBIOS 和固件摘要。80×24 的终端可以同时看到八张卡和进程表。内核号很长时，窗口会自动调整列宽。
+
+- 按 `5` 查看完整版本和来源，逐卡对照 PCI 地址、VBIOS 与 SMC、MEC、SDMA 等固件。按 `Esc` 返回。也可在总览按 `d` 选卡，再按 `Enter` 查看单卡详情。
+- `SMC 00.04.06.00 +5` 表示还有五个固件组件。`不同` 表示卡间版本存在差异，`部分缺失` 表示部分卡未提供该项。`--` 表示当前来源不可用，`…` 表示显示空间不足。
+- `hcutop --doctor` 列出版本及采集来源。`-1` 和 `--json` 可导出这些信息。旧记录回放时不会填入查看机器的版本。
+
+版本查询会缓存。`--backend sysfs` 不启动管理工具，因此 hy-smi 版本显示为 `--`。若需查看这项版本，可选默认的 `auto` 模式。DTK 和 HYHAL 取自当前进程可见的安装信息，容器中可能与宿主机不同。详见[版本来源](docs/compatibility.md#版本来源)。
+
+<details>
+<summary>查看系统页和逐卡固件示例</summary>
+
+![系统页演示，逐卡显示型号、PCI 地址、VBIOS 和固件版本](docs/images/system.png)
+
+</details>
 
 ## 从异常卡定位到任务
 
@@ -52,7 +69,7 @@ hcutop --lang zh                  # 交互监控，按 ? 看帮助，q 退出
 
 | 按键 | 操作 |
 | --- | --- |
-| `1` · `2` / `g` · `3` / `t` · `4` / `u` | 总览、趋势、进程树、用户 |
+| `1` · `2` / `g` · `3` / `t` · `4` / `u` · `5` | 总览、趋势、进程树、用户、系统 |
 | `↑` `↓` · `j` `k` · `Tab` · `PgUp` `PgDn` | 选择、翻页。支持鼠标滚轮、标签和表头点击 |
 | `d` · `i` · `Enter` · `Esc` | 切换卡与进程焦点、筛选本卡进程、查看详情、返回或清除筛选 |
 | `s` / `F3` · `Ctrl+U` | 搜索、清空搜索框 |
@@ -81,7 +98,7 @@ hcutop --replay run.ndjson                # 离线逐帧复盘
 hcutop --replay hy-smi.txt -1             # 也可直接读已有的 hy-smi 报告
 ```
 
-- **默认采集**　`auto` 优先使用 DRM、hwmon 和 KFD。按需用 `hy-smi` 的固定查询对齐 PCI 地址、补充进程或提供设备读数。`--backend sysfs` 强制只用内核接口。设备编号请以 `--doctor` 的 `IDs` 为准，DRM 的 `card1` 可能对应 `hy-smi` 的 0 号卡。
+- **默认采集**　`auto` 优先使用 DRM、hwmon 和 KFD。按需用 `hy-smi` 的固定查询对齐 PCI 地址、读取型号和版本、补充进程或提供设备读数。`--backend sysfs` 只通过内核接口读取设备。设备编号请以 `--doctor` 的 `IDs` 为准，DRM 的 `card1` 可能对应 `hy-smi` 的 0 号卡。
 - **共享服务器**　默认间隔 2 秒，最短 1 秒。每轮完成后再计时，同一实例不会重叠采样。错误时交互界面保留最后读数，标记 `STALE` 并延长重试间隔。没有调频、复位、改功耗上限、发信号给作业或加载驱动的操作。
 - **数据解释**　`--` 表示指标不可用。进程表的 MiB 是该 PID 的跨卡总量，设备详情只显示可确切归属的本卡用量。进程 CPU 从相邻两次采样计算，多线程进程可以超过 100%。查看 [JSON 字段和限制](docs/compatibility.md#输出约定)。
 - **隐私**　默认只展示进程名。`--args` 会读取命令行，可能包含凭据。`--no-processes` 跳过进程采集。导出文件可含主机名、用户名、PID、PCI 地址等，请妥善保管。
@@ -97,4 +114,4 @@ go test ./...
 
 需要 Go 1.25 或更新版本。发布包使用 Go 1.27.5，禁用 CGO，校验文件位于 `dist/`。第三方声明见 [notices.txt](internal/cli/notices.txt) 或 `hcutop --licenses`。
 
-交互参考 [nvitop](https://github.com/XuehaiPan/nvitop#keybindings-for-monitor-mode)。命令及兼容性核对参考 [光合开发者社区 HY-SMI 手册](https://developer.sourcefind.cn/document/74da671f-1b65-11f1-a4a0-0242ac150003?id=d97eb008-1c32-11f1-a4a0-0242ac150003&version=74da671f-1b65-11f1-a4a0-0242ac150003)、[rookie-J/hy-smi](https://github.com/rookie-J/hy-smi) 和 [mcocdaa/hysmi-top](https://github.com/mcocdaa/hysmi-top)。hcutop 是独立实现的社区项目。
+总览布局和交互参考 [nvitop 的设备面板](https://github.com/XuehaiPan/nvitop/blob/main/nvitop/tui/screens/main/panels/device.py) 和[快捷键](https://github.com/XuehaiPan/nvitop#keybindings-for-monitor-mode)。命令及兼容性核对参考 [光合开发者社区 HY-SMI 手册](https://developer.sourcefind.cn/document/74da671f-1b65-11f1-a4a0-0242ac150003?id=360c3472-1b67-11f1-a4a0-0242ac150003&version=74da671f-1b65-11f1-a4a0-0242ac150003)、[rookie-J/hy-smi](https://github.com/rookie-J/hy-smi) 和 [mcocdaa/hysmi-top](https://github.com/mcocdaa/hysmi-top)。hcutop 是独立实现的社区项目。

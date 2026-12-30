@@ -12,6 +12,7 @@ import (
 )
 
 const Schema = "hcutop/v1"
+const Version = "0.2.0"
 const MiB = 1024 * 1024
 
 type Value = *float64
@@ -55,33 +56,44 @@ func Get(a Value) float64 {
 }
 
 type Device struct {
-	PhysicalID   *int   `json:"physical_id,omitempty"`
-	ComputeUnits *int   `json:"compute_units,omitempty"`
-	Runtime      string `json:"runtime_status,omitempty"`
-	ID           int    `json:"id"`
-	Name         string `json:"name"`
-	Bus          string `json:"pci_bus"`
-	DeviceID     string `json:"device_id,omitempty"`
-	Util         Value  `json:"util_pct"`
-	Used         Value  `json:"vram_used_mib"`
-	Total        Value  `json:"vram_total_mib"`
-	Memory       Value  `json:"vram_pct"`
-	Temp         Value  `json:"temp_c"`
-	Junction     Value  `json:"junction_c,omitempty"`
-	Core         Value  `json:"core_c,omitempty"`
-	MemTemp      Value  `json:"memory_c,omitempty"`
-	Power        Value  `json:"power_w"`
-	Cap          Value  `json:"power_cap_w"`
-	SCLK         Value  `json:"sclk_mhz"`
-	MCLK         Value  `json:"mclk_mhz"`
-	Decode       Value  `json:"decode_pct,omitempty"`
-	Encode       Value  `json:"encode_pct,omitempty"`
-	Mode         string `json:"mode,omitempty"`
-	Perf         string `json:"perf,omitempty"`
-	Health       string `json:"health,omitempty"`
+	PhysicalID   *int              `json:"physical_id,omitempty"`
+	ComputeUnits *int              `json:"compute_units,omitempty"`
+	Runtime      string            `json:"runtime_status,omitempty"`
+	ID           int               `json:"id"`
+	Name         string            `json:"name"`
+	Bus          string            `json:"pci_bus"`
+	DeviceID     string            `json:"device_id,omitempty"`
+	Driver       string            `json:"driver_version,omitempty"`
+	VBIOS        string            `json:"vbios_version,omitempty"`
+	Firmware     map[string]string `json:"firmware,omitempty"`
+	Util         Value             `json:"util_pct"`
+	Used         Value             `json:"vram_used_mib"`
+	Total        Value             `json:"vram_total_mib"`
+	Memory       Value             `json:"vram_pct"`
+	Temp         Value             `json:"temp_c"`
+	Junction     Value             `json:"junction_c,omitempty"`
+	Core         Value             `json:"core_c,omitempty"`
+	MemTemp      Value             `json:"memory_c,omitempty"`
+	Power        Value             `json:"power_w"`
+	Cap          Value             `json:"power_cap_w"`
+	SCLK         Value             `json:"sclk_mhz"`
+	MCLK         Value             `json:"mclk_mhz"`
+	Decode       Value             `json:"decode_pct,omitempty"`
+	Encode       Value             `json:"encode_pct,omitempty"`
+	Mode         string            `json:"mode,omitempty"`
+	Perf         string            `json:"perf,omitempty"`
+	Health       string            `json:"health,omitempty"`
 }
 
 func (d *Device) Normalize() {
+	d.Driver = Clean(d.Driver, 96)
+	d.VBIOS = Clean(d.VBIOS, 128)
+	if fw := d.Firmware; len(fw) > 0 {
+		d.Firmware = nil
+		for k, v := range fw {
+			d.AddFirmware(k, v)
+		}
+	}
 	if d.Name == "" {
 		d.Name = "Hygon"
 	}
@@ -158,18 +170,19 @@ type Host struct {
 }
 
 type Snapshot struct {
-	Schema           string    `json:"schema"`
-	Time             time.Time `json:"time"`
-	Source           string    `json:"source"`
-	IDSpace          string    `json:"id_space"`
-	ProcSource       string    `json:"process_source"`
-	PartialProcesses bool      `json:"processes_partial,omitempty"`
-	SampleMS         int64     `json:"sample_ms"`
-	Host             Host      `json:"host"`
-	Devices          []Device  `json:"devices"`
-	Processes        []Process `json:"processes"`
-	Parents          []Process `json:"parents,omitempty"`
-	Warnings         []string  `json:"warnings,omitempty"`
+	Schema           string     `json:"schema"`
+	Time             time.Time  `json:"time"`
+	Source           string     `json:"source"`
+	IDSpace          string     `json:"id_space"`
+	ProcSource       string     `json:"process_source"`
+	PartialProcesses bool       `json:"processes_partial,omitempty"`
+	SampleMS         int64      `json:"sample_ms"`
+	Host             Host       `json:"host"`
+	System           SystemInfo `json:"system"`
+	Devices          []Device   `json:"devices"`
+	Processes        []Process  `json:"processes"`
+	Parents          []Process  `json:"parents,omitempty"`
+	Warnings         []string   `json:"warnings,omitempty"`
 }
 
 func (s *Snapshot) Warn(message string) {
@@ -180,6 +193,7 @@ func (s *Snapshot) Warn(message string) {
 
 func (s *Snapshot) Normalize() {
 	s.Schema = Schema
+	s.System.normalize()
 	if s.Processes == nil {
 		s.Processes = []Process{}
 	}
@@ -188,6 +202,13 @@ func (s *Snapshot) Normalize() {
 	}
 	for i := range s.Devices {
 		s.Devices[i].Normalize()
+	}
+	if s.System.Driver == "" && len(s.Devices) > 0 {
+		driver := s.Devices[0].Driver
+		if driver != "" && !slices.ContainsFunc(s.Devices, func(d Device) bool { return d.Driver != driver }) {
+			s.System.Driver = driver
+			s.System.DriverSource = "device"
+		}
 	}
 	slices.SortFunc(s.Devices, func(a, b Device) int { return a.ID - b.ID })
 	for i := range s.Processes {

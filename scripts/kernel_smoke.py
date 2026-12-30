@@ -6,6 +6,7 @@ directory. The container has no host accelerator device or network access.
 """
 import argparse
 import json
+import os
 from pathlib import Path
 import statistics
 import subprocess
@@ -22,12 +23,15 @@ def prepare(root):
         path.chmod(0o644)
 
     put("class/drm/card0/device/uevent", "DRIVER=ast")
+    put("module/hydcu/version", "6.3.31-V1.5.3")
     for i in range(8):
         bus = 21 + i * 8
         dev = f"class/drm/card{i+1}/device/"
         put(dev + "uevent", f"DRIVER=hydcu\nPCI_SLOT_NAME=0000:{bus:02x}:00.0")
         put(dev + "vendor", "0x1d94")
         put(dev + "product_name", "K100_AI")
+        put(dev + "vbios_version", f"1.2.{i}")
+        put(dev + "firmware_version", "00.04.01.00")
         put(dev + "power/runtime_status", "active")
         put(dev + "gpu_busy_percent", [0, 21, 98, 0, 81, 93, 0, 12][i])
         put(dev + "mem_info_vram_used", 2**30 * (i + 1))
@@ -57,6 +61,11 @@ def inside(samples):
             obj = json.loads(raw)
             assert obj["process_source"] == "kfd" and obj["id_space"] == "drm"
             assert obj["source"] == "sysfs" and not obj.get("warnings")
+            info = obj["system"]
+            assert info["kernel"] == os.uname().release and info["os"].startswith("Debian")
+            assert info["driver_version"] == "6.3.31-V1.5.3" and not info["hy_smi_version"]
+            assert [d["vbios_version"] for d in obj["devices"]] == [f"1.2.{i}" for i in range(8)]
+            assert all(d["firmware"]["FW"] == "00.04.01.00" for d in obj["devices"])
             assert [d["id"] for d in obj["devices"]] == list(range(1, 9))
             assert obj["devices"][2]["util_pct"] == 98
             assert obj["devices"][6]["temp_c"] == 48

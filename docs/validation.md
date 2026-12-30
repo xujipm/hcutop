@@ -1,4 +1,4 @@
-# v0.1.0 验证记录
+# v0.2.0 验证记录
 
 [返回首页](../README.md) · [指标和采集路径](compatibility.md) · [GitHub Actions](https://github.com/xujipm/hcutop/actions/workflows/test.yml)
 
@@ -10,10 +10,11 @@
 | --- | --- |
 | 格式与单位 | 对照 [HY-SMI 手册及公开资料](compatibility.md#格式依据) 构造独立测试。涵盖 HCU、DCU、新旧列、温度通道、字节与 MiB、频率、缺失数据、附加警告和多卡 PID |
 | 公开报告回放 | 对 [gpuworks 5 份文本](https://github.com/flitai-io/gpuworks/tree/master/internal/agent/gpu/testdata) 和 [hy-smi-exporter 2 份 JSON](https://github.com/di-matrix-ai/hy-smi-exporter/tree/main/internal/hysmi/testdata) 读取关键字段并断言。含 2 张 K100_AI 的 PCI 地址、仅报告百分比的显存、数组记录、virtual 字节数 |
+| 版本字段 | 回放 [BW101 的两段公开日志](https://github.com/Gun-GitHub/Markdown/blob/bb971dd9c405890aef9b94e4ff6e1d346b64ee1a/加速卡/海光/BW101-测试.md) 中的设备和驱动行。两段都解析出驱动、型号和各 6 个固件组件。只有第二段提供 VBIOS。另核对双卡 JSON 的全局驱动和逐卡 VBIOS。使用临时安装目录验证 DTK、HYHAL、发行版和内核读取 |
 | 内核与进程 | 构造 DRM、hwmon、KFD 和 procfs 目录。验证显示适配器排除、乱序 PCI 映射、无队列显存、PID 重用、权限或字段缺失、休眠状态跳过传感器、命令行默认关闭 |
-| 管理命令 | 模拟受限参数、超时、非零退出但含有部分数据、命令格式缓存、错误返回和超长输出。完整内核路径连续五轮只调用一次 PCI 识别 |
-| 交互 | 模拟屏幕覆盖 44×11、80×24、125×36 等尺寸。中英文伪终端测试覆盖切页、过滤、暂停、缩放和退出恢复。慢采集期间退出不会再启动第二个采集器 |
-| 工具链 | Go 1.27.5，`go vet`、模块校验、竞态检查、解析器模糊测试通过。含入口包的 Go 语句覆盖率 83.5% |
+| 管理命令 | 模拟旧版参数、超时、非零退出但含有部分数据、命令格式缓存、错误返回和超长输出。单独验证管理工具超时仍保留内核读数、休眠时跳过调用、Prometheus 不发版本查询 |
+| 交互 | 模拟屏幕覆盖 44×11、80×24、124×34 等尺寸。验证长内核号、混合版本、缺失值和滚动。中英文伪终端测试覆盖切页、过滤、暂停、缩放和退出恢复。Linux 程序测试检查首屏型号、各版本和系统页组件 |
+| 工具链 | Go 1.27.5，`go vet`、模块校验、竞态检查、解析器模糊测试通过。含入口包的 Go 语句覆盖率 84.9% |
 | Linux 程序 | amd64 和 arm64 静态 ELF 均在隔离容器内执行，通过模拟 SMI、JSON、Prometheus、伪终端和内核数据测试。测试宿主为 ARM64，amd64 本地运行使用架构转译 |
 
 ## 模拟八卡采样
@@ -22,14 +23,16 @@ Linux ARM64 容器使用普通用户、只读根目录、禁用网络、移除�
 
 | 条件 | 结果 |
 | --- | --- |
-| `--backend sysfs --json --count 70 -i 1s` | 70 帧，耗时 70.124 秒 |
-| 子进程 CPU 时间除以总经过时间 | 单核的 0.591% |
-| 采样耗时中位数 / P95 / 最大 | 16.0 / 18 / 24 毫秒 |
-| 逐帧读取的最高常驻内存 | 11156 KiB |
+| `--backend sysfs --json --count 70 -i 1s` | 70 帧，耗时 70.147 秒 |
+| 子进程 CPU 时间除以总经过时间 | 单核的 0.612% |
+| 采样耗时中位数 / P95 / 最大 | 15 / 18 / 27 毫秒 |
+| 逐帧读取的最高常驻内存 | 10792 KiB |
 
 此处测量的是批处理模式，包含进程归属与 JSON 输出。挂载目录上的文件读取与真实驱动的传感器查询成本不同。结果未包含终端绘制、实体设备和厂商 CLI 的资源消耗。
 
-另用 `strace` 跟踪该内核模式的 3 帧模拟采样。检查的系统调用中，未见写入 sysfs 或 procfs、打开加速卡设备节点、建立网络连接、执行外部管理命令或向作业发信号。观察到的写操作目的地是标准输出与运行时 eventfd，`SIGURG` 为 Go 运行时进程内线程信号，`ioctl` 用于判断标准输出是否为终端。这个检查不覆盖外部 `hy-smi` 的内部行为。
+另用 `strace` 跟踪八卡模拟环境中的两条路径。纯内核模式连续 3 帧没有启动外部程序。自动模式连续 5 帧使用可完整读取的内核指标和 KFD 数据，模拟 `hy-smi` 合计启动两次，分别读取设备清单与工具版本。模拟 SMI 的卡号顺序与 DRM 相反，逐帧核对了所有卡的 VBIOS 和 SMC。
+
+检查的系统调用中，未见写入 sysfs 或 procfs、打开加速卡设备节点、建立网络连接或向作业发信号。观察到的写操作目的地是标准输出与运行时 eventfd，`SIGURG` 为 Go 运行时进程内线程信号，`ioctl` 用于判断标准输出是否为终端。这个检查不覆盖真实 `hy-smi` 的内部行为。若设备或进程数据需要依赖 SMI，普通采样也会执行对应的查询。
 
 ## 本地复现
 
@@ -40,7 +43,7 @@ go mod verify
 go vet ./...
 go test -race -coverprofile=coverage.out ./...
 go tool cover -func=coverage.out | tail -1
-go test -run '^$' -fuzz FuzzReport -fuzztime 30s -parallel=2 ./internal/smi
+go test -run '^$' -fuzz FuzzReport -fuzztime 45s -parallel=2 ./internal/smi
 ./scripts/build.sh
 python3 scripts/smoke.py ./dist/hcutop-linux-amd64
 python3 scripts/kernel_smoke.py ./dist/hcutop-linux-amd64 --samples 70
@@ -62,6 +65,8 @@ python3 scripts/kernel_smoke.py ./dist/hcutop-linux-amd64 --samples 70
 | --- | --- |
 | 没有设备 | 检查 `--doctor`、宿主的 `/sys/class/drm`、驱动及 `hy-smi` 绝对路径。容器可能仅挂载了部分 sysfs |
 | 卡号与其他工具不同 | 比较 `id_space` 和 PCI 地址。带板载显示的节点可能从 `card1` 开始，不能简单减一 |
+| 版本为 `--` | 按 `5` 或运行 `--doctor` 核对[版本来源](compatibility.md#版本来源)。检查当前容器可见的 DTK 和 HYHAL 路径。`--backend sysfs` 不启动厂商工具，因此不显示 hy-smi 版本 |
+| 版本为 `不同` 或 `部分缺失` | 按 `5` 按 PCI 地址核对逐卡版本和各个固件组件。检查容器挂载和用户可读范围 |
 | `PID --` 或 `Process data unavailable` | 检查 KFD 拓扑、可读权限和 PID 命名空间。用普通用户对照 `--backend hy-smi --doctor`。不建议为查看进程而放宽全机权限 |
 | 进程 CPU 或 HCU% 为 `--` | CPU 需要相邻两次采样。若驱动只提供整卡 HCU%，进程利用率会保留为空 |
 | `STALE` | 上次数据已过期或查询失败。检查提示、`--doctor` 或降低采样频率。`r` 重绘缓存，不会追加查询 |

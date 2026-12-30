@@ -27,6 +27,9 @@ const (
 	basicText
 	overview
 	identify
+	inventory
+	driverOnly
+	toolVersion
 	processes
 )
 
@@ -45,6 +48,12 @@ func args(q query) []string {
 		return nil
 	case identify:
 		return []string{"--showbus", "--showproductname"}
+	case inventory:
+		return []string{"--showbus", "--showproductname", "--showdriverversion", "--showvbios", "--showfwinfo"}
+	case driverOnly:
+		return []string{"--showdriverversion"}
+	case toolVersion:
+		return []string{"--version"}
 	case processes:
 		return []string{"--showpids"}
 	}
@@ -104,6 +113,7 @@ var errTooLarge = errors.New("hy-smi output exceeded 2 MiB")
 type Client struct {
 	Path      string
 	Timeout   time.Duration
+	System    model.SystemInfo
 	preferred query
 	learned   bool
 	failures  int
@@ -140,12 +150,49 @@ func (c *Client) run(ctx context.Context, q query) ([]byte, error) {
 		}
 		return out.data.Bytes(), fmt.Errorf("hy-smi: %w", err)
 	}
+	if q == toolVersion && out.data.Len() == 0 && !errOut.overflow {
+		// Older argument parsers print their version to stderr.
+		return errOut.data.Bytes(), nil
+	}
 	return out.data.Bytes(), nil
 }
 
-func (c *Client) Identify(ctx context.Context) ([]model.Device, error) {
+// Identify is invoked once per inventory, never once per device. Preserve
+// basic PCI matching on old releases that reject the longer flag list.
+func (c *Client) Identify(ctx context.Context, versions bool) ([]model.Device, error) {
+	if versions {
+		data, err := c.run(ctx, inventory)
+		cards, sys := Report(data)
+		c.System.Fill(sys)
+		if len(cards) > 0 || (err != nil && !strings.Contains(err.Error(), "exit status")) || ctx.Err() != nil {
+			return cards, err
+		}
+	}
 	data, err := c.run(ctx, identify)
-	return Devices(data), err
+	cards, sys := Report(data)
+	c.System.Fill(sys)
+	return cards, err
+}
+
+// Some versions ignore --showdriverversion in combined queries.
+func (c *Client) Driver(ctx context.Context) {
+	if c.System.Driver == "" && ctx.Err() == nil {
+		if driver, err := c.run(ctx, driverOnly); err == nil {
+			_, info := Report(driver)
+			c.System.Fill(info)
+		}
+	}
+}
+
+func (c *Client) Version(ctx context.Context) {
+	if c.System.SMI != "" {
+		return
+	}
+	if data, err := c.run(ctx, toolVersion); err == nil {
+		if version := parseToolVersion(data); version != "" {
+			c.System.SMI, c.System.SMISource = version, "hy-smi --version"
+		}
+	}
 }
 
 func (c *Client) Processes(ctx context.Context) ([]model.Process, error) {
@@ -173,8 +220,9 @@ func (c *Client) Sample(ctx context.Context) ([]model.Device, string, error) {
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) || errors.Is(err, errTooLarge) {
 			return nil, "", err
 		}
-		cards := Devices(data)
+		cards, sys := Report(data)
 		if slices.ContainsFunc(cards, func(d model.Device) bool { return d.Measured() }) {
+			c.System.Fill(sys)
 			c.learned = true
 			c.preferred = q
 			c.failures = 0

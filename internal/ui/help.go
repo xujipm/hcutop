@@ -4,6 +4,7 @@ func (u *state) helpScreen(c canvas) {
 	tr := u.tr
 	entries := [][2]string{
 		{"1  2  3  4", tr("Overview / history / tree / owners", "总览 / 趋势 / 进程树 / 用户")},
+		{"5", tr("System and per-card firmware versions", "系统版本与逐卡固件版本")},
 		{"d", tr("Focus cards or processes", "在设备和进程间切换焦点")},
 		{"i", tr("Isolate tasks on one card / reset", "只看选中卡的进程 / 清除该筛选")},
 		{"g  t  u", tr("Toggle charts, tree or users", "切换趋势、进程树、用户视图")},

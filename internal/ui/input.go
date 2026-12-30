@@ -103,6 +103,8 @@ func (u *state) key(e *tcell.EventKey) bool {
 			u.help = false
 		case u.detail != "":
 			u.detail = ""
+		case u.tab == system:
+			u.changeTab(overview)
 		case u.query != "" || u.user != "" || u.taggedOnly || u.isolated != nil:
 			u.user = ""
 			u.query = ""
@@ -159,7 +161,7 @@ func (u *state) key(e *tcell.EventKey) bool {
 			return false
 		}
 		switch ch {
-		case '1', '2', '3', '4':
+		case '1', '2', '3', '4', '5':
 			u.changeTab(int(ch - '1'))
 		case 'g':
 			if u.tab == graphs {
@@ -242,7 +244,7 @@ func (u *state) startSearch() {
 	u.help = false
 	u.detail = ""
 	u.deviceFocus = false
-	if u.tab == graphs {
+	if u.tab == graphs || u.tab == system {
 		u.changeTab(overview)
 	}
 	u.previous = u.query

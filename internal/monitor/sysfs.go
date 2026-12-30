@@ -46,6 +46,8 @@ func fields(s, sep string) map[string]string {
 
 type drmDevice struct {
 	base, hw, driver    string
+	vbios, firmware     string
+	inspected, ready    bool
 	id                  int
 	render              int
 	bus, name, deviceID string
@@ -55,7 +57,7 @@ type drmDevice struct {
 
 // virtual VGA on card0 and non-Hygon render objects must never appear as
 // accelerators. Use identifiers from DRM, not arbitrary PCI bridges.
-func (fs roots) discover() []drmDevice {
+func (fs roots) discover(guardOnly bool) []drmDevice {
 	dir := filepath.Join(fs.sys, "class/drm")
 	nodes, _ := os.ReadDir(dir)
 	var devices []drmDevice
@@ -85,23 +87,8 @@ func (fs roots) discover() []drmDevice {
 			}
 		}
 		d := drmDevice{base: dev, id: id, bus: bus, driver: driver, deviceID: model.Clean(text(dev+"/device"), 32), render: -1}
-		d.name = model.Clean(text(dev+"/product_name"), 80)
-		hwmons, _ := os.ReadDir(dev + "/hwmon")
-		for _, h := range hwmons {
-			if !strings.HasPrefix(h.Name(), "hwmon") {
-				continue
-			}
-			hw := filepath.Join(dev, "hwmon", h.Name())
-			if d.hw == "" {
-				d.hw = hw
-			}
-			if hname := text(hw + "/name"); hname == "hycu" || hname == "hydcu" {
-				d.hw = hw
-				break
-			}
-		}
-		if d.hw != "" {
-			d.tempFiles = sensorFiles(d.hw)
+		if !guardOnly && d.skipReason() == "" {
+			d.prepareSensors()
 		}
 		entries, _ := os.ReadDir(dev + "/drm")
 		for _, e := range entries {
@@ -116,6 +103,31 @@ func (fs roots) discover() []drmDevice {
 	}
 	slices.SortFunc(devices, func(a, b drmDevice) int { return a.id - b.id })
 	return devices
+}
+
+// A suspended card exposes enough PCI identity to exclude it. Defer
+// probing the product name and sensor channels until it becomes active.
+func (d *drmDevice) prepareSensors() {
+	d.ready = true
+	dev := d.base
+	d.name = model.Clean(text(dev+"/product_name"), 80)
+	hwmons, _ := os.ReadDir(dev + "/hwmon")
+	for _, h := range hwmons {
+		if !strings.HasPrefix(h.Name(), "hwmon") {
+			continue
+		}
+		hw := filepath.Join(dev, "hwmon", h.Name())
+		if d.hw == "" {
+			d.hw = hw
+		}
+		if hname := text(hw + "/name"); hname == "hycu" || hname == "hydcu" {
+			d.hw = hw
+			break
+		}
+	}
+	if d.hw != "" {
+		d.tempFiles = sensorFiles(d.hw)
+	}
 }
 
 func (fs roots) kfd() string { return filepath.Join(fs.sys, "class/kfd/kfd") }

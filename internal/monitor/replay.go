@@ -116,7 +116,7 @@ func ParseReplay(input io.Reader, showArgs bool) (*Replay, error) {
 		return nil, errors.New("raw hy-smi report exceeds 2 MiB")
 	}
 	s := model.Snapshot{Time: time.Now(), Source: "replay", IDSpace: "hy-smi", ProcSource: "unavailable", Host: model.Host{Name: "offline"}}
-	s.Devices = smi.Devices(data)
+	s.Devices, s.System = smi.Report(data)
 	if len(s.Devices) == 0 {
 		s.Devices = smi.VirtualReport(data)
 		if len(s.Devices) > 0 {

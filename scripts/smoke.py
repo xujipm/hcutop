@@ -11,6 +11,7 @@ import struct
 import subprocess
 import sys
 import termios
+import tempfile
 import time
 
 binary = str(Path(sys.argv[1]).resolve())
@@ -35,7 +36,24 @@ def check_cli():
         assert len(obj["devices"]) == 8
     assert "hcutop_power_watts" in run("--demo", "--prometheus")
     args = ["--backend", "hy-smi", "--smi-path", fixture]
-    obj = json.loads(run(*args, "--json"))
+    with tempfile.TemporaryDirectory() as root:
+        for product, version in (("dtk", "25.04.2"), ("hyhal", "1.5.1")):
+            os.environ.pop(product.upper() + "_VERSION", None)
+            os.environ[product.upper() + "_HOME"] = root
+            Path(root, "." + product + "_version").write_text(product.upper() + "-" + version + "\n")
+        obj = json.loads(run(*args, "--json"))
+        diagnostic = run(*args, "--doctor")
+        for marker in ("Driver 6.3.31-V1.5.3", "hy-smi 1.19.0", "DTK 25.04.2",
+                       "HYHAL 1.5.1", "VBIOS 6.100.002000A.000001", "MEC2 19"):
+            assert marker in diagnostic, (marker, diagnostic)
+        assert "Visible devices: 2   Visible processes: 1" in diagnostic
+    info = obj["system"]
+    assert info["kernel"] == os.uname().release and info["os"]
+    assert info["driver_version"] == "6.3.31-V1.5.3"
+    assert info["dtk_version"] == "25.04.2" and info["hyhal_version"] == "1.5.1"
+    assert info["hy_smi_version"] == "1.19.0"
+    assert obj["devices"][0]["firmware"]["MEC2"] == "19"
+    assert obj["devices"][1]["vbios_version"] == "6.100.002000A.000002"
     assert obj["source"] == "hy-smi" and obj["process_source"] == "hy-smi"
     assert obj["devices"][0]["util_pct"] == 74.5
     assert obj["devices"][1]["util_pct"] == 0
@@ -43,7 +61,6 @@ def check_cli():
     p, = obj["processes"]
     assert p["devices"] == [0, 2] and p["vram_mib"] == 2048
     assert "command" not in p
-    assert "Visible devices: 2   Visible processes: 1" in run(*args, "--doctor")
     assert "Visible processes: --" in run(*args, "--doctor", "--no-processes")
     assert not json.loads(run(*args, "--no-processes", "--json"))["processes"]
     run("--demo", "--interval", "0.1s", expected=2)
@@ -76,9 +93,14 @@ def check_terminal():
             if not chunk:
                 raise AssertionError(("terminal closed", marker, raw[-240:]))
             raw += chunk
+        return raw
 
     try:
-        expect(b"train.py")
+        initial = expect(b"train.py")
+        for marker in (b"K100_AI", b"6.3.31-V1.5.3", b"26.04.1", b"1.19.0",
+                       b"5.15.0-139-generic", b"HYHAL", b"VBIOS", b"Firmware"):
+            assert marker in initial, marker
+        expect(b"SDMA2", b"5")
         expect(b"torchrun", b"t")
         expect(b"Compute", b"2")
         expect(b"Hotspot", b"\r")

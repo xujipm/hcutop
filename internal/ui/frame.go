@@ -58,6 +58,8 @@ func (u *state) paint(screen tcell.Screen) {
 		u.userTable(c)
 	case u.tab == tree:
 		u.processTable(c, 2, c.h-4)
+	case u.tab == system:
+		u.systemPage(c)
 	default:
 		u.dashboard(c)
 	}
@@ -67,7 +69,11 @@ func (u *state) paint(screen tcell.Screen) {
 
 func (u *state) header(c canvas) {
 	c.row(0, rail)
-	c.put(0, 0, chip(mint), " hcutop ")
+	brand := " hcutop "
+	if c.w >= 72 {
+		brand = " hcutop " + model.Version + " "
+	}
+	c.put(0, 0, chip(mint), brand)
 	s := u.snap
 	stateText, col := "LIVE", mint
 	switch {
@@ -84,7 +90,8 @@ func (u *state) header(c canvas) {
 	if u.stale() {
 		stateText, col = "STALE", coral
 	}
-	c.put(10, 0, bold(col).Background(rail), c.glyph("● ", "* ")+stateText)
+	start := width(brand) + 2
+	c.put(start, 0, bold(col).Background(rail), c.glyph("● ", "* ")+stateText)
 	status := fmt.Sprintf("RO  %s", u.Interval)
 	if c.w >= 72 {
 		status = "READ ONLY   " + u.Interval.String()
@@ -94,18 +101,19 @@ func (u *state) header(c canvas) {
 	}
 	c.right(0, 0, c.w-1, bold(muted).Background(rail), status)
 	edge := c.w - 1 - width(status) - 2
-	if edge > 20 {
+	if edge > start+10 {
 		name := s.Host.Name
-		if s.Source == "demo" && c.w >= 80 {
-			name += "   Hygon K100_AI"
-		} else if c.w >= 86 && s.Source != "" {
+		if c.w >= 86 && s.Source != "" && s.Source != "demo" {
 			name += "   " + s.Source + " / " + s.ProcSource
 		}
-		c.put(20, 0, ink(white).Background(rail), clip(name, edge-20))
+		c.put(start+10, 0, ink(white).Background(rail), clip(name, edge-start-10))
 	}
-	labels := []string{u.tr("Overview", "总览"), u.tr("History", "趋势"), u.tr("Tree", "进程树"), u.tr("Users", "用户")}
-	if c.w < 57 {
-		labels = []string{"HCU", "Plot", "Tree", "User"}
+	if c.h == 11 && u.tab == overview && u.detail == "" && !u.help {
+		return
+	}
+	labels := []string{u.tr("Overview", "总览"), u.tr("History", "趋势"), u.tr("Tree", "进程树"), u.tr("Users", "用户"), u.tr("System", "系统")}
+	if c.w < 56 {
+		labels = []string{"HCU", "Plot", "Tree", "User", "Sys"}
 	}
 	x := 0
 	for i, title := range labels {
@@ -174,6 +182,8 @@ func (u *state) footer(c canvas) {
 		text = u.tr(" Esc back    Up/Down previous/next", " Esc 返回   上下键切换")
 	case u.tab == graphs:
 		text = fmt.Sprintf(" %s    %d samples max    z zoom", c.glyph("HCU ━  VRAM ┄", "HCU / VRAM"), u.Window)
+	case u.tab == system:
+		text = u.tr(" Versions from the current sample   -- unavailable", " 当前采样的环境与设备版本   -- 表示不可用")
 	case s.Source == "demo":
 		text = u.tr(" Synthetic data   No hardware access", " 模拟数据   未访问硬件")
 	case s.Source == "replay":
@@ -197,6 +207,9 @@ func (u *state) footer(c canvas) {
 	}
 	if u.tab == users {
 		keys[2].v = u.tr("Filter", "筛选")
+	}
+	if u.tab == system {
+		keys = []hint{keys[0], keys[1], {"Esc", u.tr("Back", "返回")}, {"j/k", u.tr("Scroll", "滚动")}, {"PgUp/Dn", u.tr("Page", "翻页")}, keys[4]}
 	}
 	if u.search {
 		keys = []hint{{"Enter", u.tr("Apply", "应用")}, {"Esc", u.tr("Cancel", "取消")}, {"^U", u.tr("Clear", "清空")}}

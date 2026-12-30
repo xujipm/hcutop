@@ -13,7 +13,7 @@ A read-only terminal monitor for Hygon HCU / DCU servers. Inspect a cluster node
 Download [Linux x86-64](https://github.com/xujipm/hcutop/releases/latest/download/hcutop-linux-amd64) or [Linux ARM64](https://github.com/xujipm/hcutop/releases/latest/download/hcutop-linux-arm64) with the matching [checksums](https://github.com/xujipm/hcutop/releases/latest/download/SHA256SUMS). Choose the architecture of the **host CPU**. The following example is for an empty directory on x86-64 Linux with GNU coreutils.
 
 ```sh
-base=https://github.com/xujipm/hcutop/releases/download/v0.1.0
+base=https://github.com/xujipm/hcutop/releases/download/v0.2.0
 curl -fLO "$base/hcutop-linux-amd64" &&
 curl -fLO "$base/SHA256SUMS" &&
 grep '  hcutop-linux-amd64$' SHA256SUMS | sha256sum -c - &&
@@ -25,6 +25,21 @@ hcutop --demo
 For an air-gapped node, copy the binary and checksum file to the server and start at the `grep` step. For ARM64, replace `amd64` with `arm64` throughout.
 
 **First live use** — Start as a regular user with `hcutop --backend sysfs --no-processes -1`. Run `hcutop --doctor` to identify the data source, card numbering, process visibility and missing fields. `hcutop --backend sysfs -i 5s` is a conservative starting point for a busy host. See the [validation report](docs/validation.md). Public reports, simulated sysfs/KFD trees and Linux executables have been tested. Training throughput, inference latency and driver behavior on physical Hygon hardware remain unverified.
+
+## Check the node and its cards
+
+Each row shows the card model. The overview shows the **driver, DTK, hy-smi and Linux kernel versions** above the device table. At 80×24 it also fits the OS, HYHAL, VBIOS, firmware summary, eight cards and a process list. The header adapts to long kernel releases.
+
+Press `5` to see full values, their sources and firmware components for each PCI address. Use `Esc` to go back or `d` and `Enter` to inspect one card. A `+5` next to SMC means five more firmware components. The header shows `mixed` when versions differ and `partial` when some cards lack data. `--` means unavailable. `…` marks a shortened value.
+
+Version probes are cached. `--backend sysfs` never runs hy-smi, so its version remains unknown. Use the default `auto` mode for that field. The DTK and HYHAL versions reflect the installation visible to hcutop, which may differ inside a container. `--doctor` shows the detected sources. Text, JSON and offline replay preserve the recorded versions without reading the viewer's environment.
+
+<details>
+<summary>See the system view and per-card firmware</summary>
+
+![System page with firmware components and VBIOS by PCI address](docs/images/system-en.png)
+
+</details>
 
 ## Investigate a slow job
 

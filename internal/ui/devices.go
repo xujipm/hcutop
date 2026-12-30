@@ -10,6 +10,10 @@ import (
 
 func (u *state) dashboard(c canvas) {
 	y := 2
+	if c.h == 11 {
+		y = 1
+	}
+	y += u.versionBand(c, y)
 	if c.h >= 16 {
 		u.hostLine(c, y)
 		y++
@@ -65,7 +69,7 @@ func (u *state) deviceTable(c canvas, y, start, count int) {
 	}
 	y++
 	// Each column is enabled by width; the two live bars share spare cells.
-	name, trend, mem, pwr, clk, pids := 0, 0, 0, 0, 0, 0
+	name, trend, mem, pwr, clk, pids := 11, 0, 0, 0, 0, 0
 	if c.w >= 52 {
 		pwr = 6
 	}
@@ -73,7 +77,6 @@ func (u *state) deviceTable(c canvas, y, start, count int) {
 		mem = 11
 	}
 	if c.w >= 76 {
-		name = 11
 		mem = 13
 	}
 	if c.w >= 86 {
@@ -88,7 +91,11 @@ func (u *state) deviceTable(c canvas, y, start, count int) {
 	if c.w >= 110 {
 		clk = 7
 	}
-	bar := (c.w - 5 - name - trend - 12 - mem - 6 - pwr - clk - pids - 1) / 2
+	available := c.w - 5 - trend - 12 - mem - 6 - pwr - clk - pids - 1
+	for _, d := range s.Devices {
+		name = max(name, min(width(d.Name)+1, 28, available-6))
+	}
+	bar := (available - name) / 2
 	x := 5 + name
 	mx := x + bar + 6 + trend
 	memX := mx + bar + 6
@@ -98,9 +105,7 @@ func (u *state) deviceTable(c canvas, y, start, count int) {
 	hx := cx + clk
 	hst := ink(muted)
 	c.put(1, y, hst, "ID")
-	if name > 0 {
-		c.put(5, y, hst, "MODEL")
-	}
+	c.put(5, y, hst, "MODEL")
 	c.put(x, y, hst, "HCU")
 	c.put(mx, y, hst, "VRAM")
 	if trend > 0 {
@@ -145,9 +150,7 @@ func (u *state) deviceTable(c canvas, y, start, count int) {
 		}
 		styleOf := func(fg tcell.Color) style { return ink(fg).Background(bg) }
 		c.put(1, y, styleOf(mint).Bold(true), strconv.Itoa(d.ID))
-		if name > 0 {
-			c.put(5, y, styleOf(white), clip(d.Name, name-1))
-		}
+		c.put(5, y, styleOf(white), elide(c, d.Name, name-1))
 		cc := mint
 		if d.Util == nil {
 			cc = muted

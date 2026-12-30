@@ -90,10 +90,14 @@ PID: 900
 
 func FuzzReport(f *testing.F) {
 	f.Add([]byte("HCU[1] : HCU use (%): 78.5"))
+	f.Add([]byte("Driver Version: 6.3.1\nHCU[2] : SMC Firmware Version: 00.04.01.00"))
+	f.Add([]byte(`{"system":{"Driver Version":"6.3.31"},"card1":{"firmware":{"MEC2":49}}}`))
+	f.Add([]byte("Version 1.19.0 (time and date)"))
 	f.Add([]byte(`{"card0":{"Device ID":"0x6320"}}`))
 	f.Add([]byte("PID: 2\nVRAM USED(MiB): 2\n"))
 	f.Add([]byte("Device 0:\nPhysical Device: 0\nGlobal memory: 100 bytes\nUsage memory: 0 bytes"))
 	f.Fuzz(func(t *testing.T, raw []byte) {
+		parseToolVersion(raw)
 		Devices(raw)
 		Processes(raw)
 		VirtualReport(raw)
