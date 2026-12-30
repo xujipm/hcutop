@@ -36,7 +36,7 @@
 在 x86-64 Linux 的空目录中执行以下命令。内网节点可先在联网机器下载同一版本的程序和校验文件，拷入后从 `grep` 这行开始。ARM64 把文件名中的 `amd64` 换成 `arm64`。
 
 ```sh
-base=https://github.com/xujipm/hcutop/releases/download/v0.3.0
+base=https://github.com/xujipm/hcutop/releases/download/v0.3.1
 curl -fLO "$base/hcutop-linux-amd64" &&
 curl -fLO "$base/SHA256SUMS" &&
 grep '  hcutop-linux-amd64$' SHA256SUMS | sha256sum -c - &&

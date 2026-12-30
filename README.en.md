@@ -26,7 +26,7 @@ hcutop --version
 Download [Linux x86-64](https://github.com/xujipm/hcutop/releases/latest/download/hcutop-linux-amd64) or [Linux ARM64](https://github.com/xujipm/hcutop/releases/latest/download/hcutop-linux-arm64) with the matching [checksums](https://github.com/xujipm/hcutop/releases/latest/download/SHA256SUMS). Choose the architecture of the **host CPU**. The following example is for an empty directory on x86-64 Linux with GNU coreutils.
 
 ```sh
-base=https://github.com/xujipm/hcutop/releases/download/v0.3.0
+base=https://github.com/xujipm/hcutop/releases/download/v0.3.1
 curl -fLO "$base/hcutop-linux-amd64" &&
 curl -fLO "$base/SHA256SUMS" &&
 grep '  hcutop-linux-amd64$' SHA256SUMS | sha256sum -c - &&

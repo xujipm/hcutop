@@ -62,7 +62,16 @@ def apt(root):
                   Description="hcutop Linux packages")
     for k, v in fields.items():
         cmd.extend(["-o", f"APT::FTPArchive::Release::{k}={v}"])
-    (stable / "Release").write_bytes(subprocess.check_output(cmd + ["release", "."], cwd=stable))
+    release = subprocess.check_output(cmd + ["release", "."], cwd=stable)
+    # A client and the CDN can switch to a new Release at different times.
+    # Preserve content-addressed indexes for both versions across deployments.
+    for index in stable.glob("main/binary-*/Packages*"):
+        data = index.read_bytes()
+        for algo in ("SHA256", "SHA512"):
+            dst = index.parent / "by-hash" / algo / hashlib.new(algo, data).hexdigest()
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(data)
+    (stable / "Release").write_bytes(b"Acquire-By-Hash: yes\n" + release)
 
 
 def rpm(root):
@@ -71,7 +80,9 @@ def rpm(root):
         if not list(folder.glob("*.rpm")):
             raise ValueError(f"no RPMs for {arch}")
         subprocess.run(["createrepo_c", "--no-database", "--checksum", "sha256",
+                        "--compatibility", "--retain-old-md", "1",
                         "--compress-type", "gz", "."], check=True, cwd=folder)
+        (folder / "repodata/repomd.xml.asc").unlink(missing_ok=True)
 
 
 def simple(root):

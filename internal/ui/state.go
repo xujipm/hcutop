@@ -178,6 +178,11 @@ func (u *state) rebuild() {
 			break
 		}
 	}
+	// Dropping the current worker from a filter must not silently switch the
+	// details panel to a different PID.
+	if u.detail == "process" && (u.pos >= len(u.rows) || who(u.rows[u.pos].p) != u.selected) {
+		u.detail = ""
+	}
 	u.remember()
 }
 
@@ -373,8 +378,13 @@ func (u *state) move(n int) {
 	}
 }
 
+func (u *state) canMark() bool {
+	return (u.tab == overview || u.tab == tree) && !u.devicesActive() &&
+		u.pos >= 0 && u.pos < len(u.rows) && !u.rows[u.pos].ancestor
+}
+
 func (u *state) toggleTag() {
-	if u.pos >= len(u.rows) || u.rows[u.pos].ancestor || u.devicesActive() || u.tab == users || u.tab == system {
+	if !u.canMark() {
 		return
 	}
 	if u.tags[u.selected] {

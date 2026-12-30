@@ -46,6 +46,6 @@ done
 )
 ```
 
-Verify both RPM files and their signatures in an isolated RPM database. Verify the two `repomd.xml.asc` files and APT's `InRelease` and `Release.gpg` against the checked-in public key. Check each index hash, install a fresh copy, upgrade from the previous published version and compare the installed program to its file in `dist/`. Run `hcutop --version` and `hcutop --demo -1` in clean Linux environments for both architectures.
+Run `python3 packaging/verify.py "$site"` with `rpm2cpio`, `cpio` and `gpgv` installed. It checks the APT and RPM signatures, package hashes, pip links and all six executable payloads against `dist/`. It uses a temporary RPM database. In clean Linux environments, install a fresh copy, upgrade from the previous published version and compare the installed program to its file in `dist/`. Run `hcutop --version` and `hcutop --demo -1` on both architectures.
 
 Publish the complete signed tree in one commit on `gh-pages` with `.nojekyll` at its root. After deployment, repeat the [installation checks](../docs/install.md) using HTTPS. If a key or source definition changes, update the corresponding SHA-256 pins in both `index.html` and `docs/install.md`.

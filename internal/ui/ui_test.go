@@ -102,7 +102,7 @@ func TestMarksAreSessionLocal(t *testing.T) {
 		t.Fatal(u.tags)
 	}
 	b := render(u, sc)
-	if !strings.Contains(b, "* 已标记 2") || !strings.Contains(b, "v 只看标记") || !strings.Contains(b, "Space 标记") {
+	if !strings.Contains(b, "* 已标记 2") || !strings.Contains(b, "v 只看标记") || !strings.Contains(b, "Space 取消标记") {
 		t.Fatal(b)
 	}
 	keys(u, "v")
@@ -151,6 +151,38 @@ func TestMarksAreSessionLocal(t *testing.T) {
 	u.push(missing)
 	if u.taggedOnly || len(u.tags) != 0 {
 		t.Fatal("marks retained after processes disappeared")
+	}
+}
+
+func TestMarkHintsAndDetailsFollowTheSelectedView(t *testing.T) {
+	sc := terminal(t, 100, 28)
+	u := newState(Config{})
+	u.push(monitor.DemoFrame(0))
+	footer := func() string {
+		return strings.Split(render(u, sc), "\n")[27]
+	}
+	keys(u, " j v5")
+	if s := footer(); !strings.Contains(s, "p Pause") || strings.Contains(s, "Enter") || strings.Contains(s, "Space") {
+		t.Fatal(s)
+	}
+	keys(u, "p")
+	if s := footer(); !strings.Contains(s, "p Resume") {
+		t.Fatal(s)
+	}
+	keys(u, "p1")
+	press(u, tcell.KeyEnter)
+	if s := footer(); !strings.Contains(s, "Esc Back") || !strings.Contains(s, "Space Unmark") || strings.Contains(s, "Enter") {
+		t.Fatal(s)
+	}
+	selected := u.selected
+	keys(u, " ")
+	if u.detail != "" || len(u.rows) != 1 || u.selected == selected {
+		t.Fatal("switched to an unrelated worker in the detail view")
+	}
+	keys(u, "t")
+	press(u, tcell.KeyHome)
+	if s := footer(); !u.rows[u.pos].ancestor || strings.Contains(s, "Space") || !strings.Contains(s, "v Restore list") {
+		t.Fatal(s)
 	}
 }
 

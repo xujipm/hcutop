@@ -2,7 +2,6 @@ package ui
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -185,9 +184,9 @@ func (u *state) footer(c canvas) {
 		text = fmt.Sprintf(" %s    %d samples max    z zoom", c.glyph("HCU ━  VRAM ┄", "HCU / VRAM"), u.Window)
 	case u.tab == system:
 		text = u.tr(" Versions from the current sample   -- unavailable", " 当前采样的环境与设备版本   -- 表示不可用")
-	case len(u.tags) > 0 && !u.devicesActive() && (u.tab == overview || u.tab == tree):
+	case len(u.tags) > 0 && u.canMark():
 		if u.taggedOnly {
-			text = u.tr(" * Marked only    v show all    Space unmark", " * 只看标记    v 恢复列表    空格取消标记")
+			text = u.tr(" * Marked only    v restore list    Space unmark", " * 只看标记    v 恢复列表    空格取消标记")
 		} else {
 			text = u.tr(" * Marked    v show marked only    Space toggle mark", " * 已标记    v 只看标记    空格添加或取消")
 		}
@@ -202,38 +201,49 @@ func (u *state) footer(c canvas) {
 	c.put(0, y, st, clip(text, c.w))
 	c.row(y+1, rail)
 	type hint struct{ k, v string }
-	keys := []hint{{"q", u.tr("Quit", "退出")}, {"?", u.tr("Help", "帮助")}, {"Enter", u.tr("Details", "详情")}, {"s", u.tr("Find", "查找")}, {"p", u.tr("Pause", "暂停")}, {"d", u.tr("Devices", "设备")}, {"o", u.tr("Sort", "排序")}, {"Space", u.tr("Mark", "标记")}, {"t", u.tr("Tree", "进程树")}, {"+/-", u.tr("Rate", "频率")}}
+	keys := []hint{{"q", u.tr("Quit", "退出")}, {"?", u.tr("Help", "帮助")}}
+	pause := hint{"p", u.tr("Pause", "暂停")}
 	if u.paused {
-		keys[4].v = u.tr("Resume", "继续")
+		pause.v = u.tr("Resume", "继续")
 	}
-	if u.devicesActive() {
-		keys[5].v = u.tr("Processes", "进程")
-		keys[3] = hint{"i", u.tr("Isolate", "筛选进程")}
-	}
-	if u.tab == graphs {
-		keys[5] = hint{"z", u.tr("Zoom", "缩放")}
-	}
-	if u.tab == users {
-		keys[2].v = u.tr("Filter", "筛选")
-	}
-	if u.devicesActive() || u.tab == users {
-		keys = slices.Delete(keys, 7, 8)
-	} else if len(u.tags) > 0 {
-		label := u.tr("Marked only", "只看标记")
-		if u.taggedOnly {
-			label = u.tr("Show all", "恢复列表")
-		}
-		mark := keys[7]
-		keys = slices.Insert(slices.Delete(keys, 7, 8), 2, hint{"v", label}, mark)
-	}
-	if u.tab == system {
-		keys = []hint{keys[0], keys[1], {"Esc", u.tr("Back", "返回")}, {"j/k", u.tr("Scroll", "滚动")}, {"PgUp/Dn", u.tr("Page", "翻页")}, keys[4]}
-	}
-	if u.search {
+	back := hint{"Esc", u.tr("Back", "返回")}
+	switch {
+	case u.search:
 		keys = []hint{{"Enter", u.tr("Apply", "应用")}, {"Esc", u.tr("Cancel", "取消")}, {"^U", u.tr("Clear", "清空")}}
-	}
-	if u.detail != "" {
-		keys[2] = hint{"Esc", u.tr("Back", "返回")}
+	case u.tab == system:
+		keys = append(keys, back, hint{"j/k", u.tr("Scroll", "滚动")}, hint{"PgUp/Dn", u.tr("Page", "翻页")}, pause)
+	default:
+		open := hint{"Enter", u.tr("Details", "详情")}
+		find := hint{"s", u.tr("Find", "查找")}
+		focus := hint{"d", u.tr("Devices", "设备")}
+		if u.detail != "" {
+			open = back
+		} else if u.tab == users {
+			open.v = u.tr("Filter", "筛选")
+		}
+		if u.devicesActive() {
+			find = hint{"i", u.tr("Isolate", "筛选进程")}
+			focus.v = u.tr("Processes", "进程")
+			if u.tab == graphs {
+				focus = hint{"z", u.tr("Zoom", "缩放")}
+			}
+		}
+		keys = append(keys, open)
+		if len(u.tags) > 0 && !u.devicesActive() && u.tab != users {
+			label := u.tr("Marked only", "只看标记")
+			if u.taggedOnly {
+				label = u.tr("Restore list", "恢复列表")
+			}
+			keys = append(keys, hint{"v", label})
+		}
+		if u.canMark() {
+			label := u.tr("Mark", "标记")
+			if u.tags[u.selected] {
+				label = u.tr("Unmark", "取消标记")
+			}
+			keys = append(keys, hint{"Space", label})
+		}
+		keys = append(keys, find, pause, focus, hint{"o", u.tr("Sort", "排序")}, hint{"t", u.tr("Tree", "进程树")}, hint{"+/-", u.tr("Rate", "频率")})
 	}
 	x := 1
 	for _, k := range keys {
