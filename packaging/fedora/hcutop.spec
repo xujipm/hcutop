@@ -5,7 +5,7 @@ Version:        0.3.2
 %gometa -L -f
 
 Name:           hcutop
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Read-only terminal monitor for Hygon HCU and DCU accelerators
 
 # hcutop is MIT. The Go dependencies add Apache-2.0 and BSD-3-Clause.
@@ -34,7 +34,11 @@ tar -xf %{S:1}
 
 %build
 %global gomodulesmode GO111MODULE=on
+# EL10 unpacks toolchain modules during offline builds. Keep the temporary
+# cache removable by the unprivileged builder during RPM cleanup.
 export GOTOOLCHAIN=local GOPROXY=off
+export GOMODCACHE="%{gobuilddir}/pkg/mod"
+export GOFLAGS="${GOFLAGS:+$GOFLAGS }-modcacherw"
 %gobuild -o %{gobuilddir}/bin/hcutop %{goipath}/cmd/hcutop
 
 %install
@@ -44,6 +48,8 @@ install -Dpm0644 docs/hcutop.1 %{buildroot}%{_mandir}/man1/hcutop.1
 
 %check
 export GOTOOLCHAIN=local GOPROXY=off
+export GOMODCACHE="%{gobuilddir}/pkg/mod"
+export GOFLAGS="${GOFLAGS:+$GOFLAGS }-modcacherw"
 %go_vendor_license_check -c %{S:2}
 %if %{with check}
 %gotest ./...
@@ -57,5 +63,8 @@ export GOTOOLCHAIN=local GOPROXY=off
 %{_mandir}/man1/hcutop.1*
 
 %changelog
+* Thu Dec 31 2026 xujipm <3202911+xujipm@users.noreply.github.com> - 0.3.2-2
+- Use a writable per-build module cache for unprivileged EL10 builds
+
 * Thu Dec 31 2026 xujipm <3202911+xujipm@users.noreply.github.com> - 0.3.2-1
 - Initial package

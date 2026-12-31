@@ -8,6 +8,8 @@ The three sources use the same two static Go executables. The Debian and RPM pac
 
 The noarch repository RPM is built separately. It installs the repository definition, public key and license, with no executables, triggers or scriptlets. Keep the published RPM on the Pages branch across application upgrades. If its contents change, bump its release number, build and sign a new file, and update the hash and filename in the installer documentation, `packaging/index.html` and `packaging/verify.py`.
 
+Preserve the `fedora/` directory on the Pages branch when updating packages. Each versioned subdirectory contains the source RPM proposal and a separately signed checksum list. These files are outside the yum index.
+
 ```sh
 set -eu
 work="$(mktemp -d)"

@@ -25,6 +25,8 @@ yum -y --disablerepo='*' --enablerepo=hcutop --refresh install hcutop &&
 
 Future updates use `yum update hcutop`. On Debian and Ubuntu, configure the [signed apt source](https://xujipm.github.io/hcutop/#apt) before running `sudo apt update && sudo apt install hcutop`. Both methods install to `/usr/bin/hcutop`. Check `type -a hcutop` for an older manual installation in your path.
 
+Fedora and EPEL do not currently ship hcutop. Distribution maintainers can use the [source RPM and build instructions](packaging/fedora/README.md).
+
 Alternatively, in a Linux Python 3 virtual environment, use the project's own [pip index](https://xujipm.github.io/hcutop/simple/hcutop/). This command leaves the default index unchanged.
 
 ```sh

@@ -23,7 +23,7 @@
 | [apt](https://xujipm.github.io/hcutop/#apt) | [添加项目公钥和源](docs/install.md#apt)后运行 `sudo apt update && sudo apt install hcutop` |
 | [pip 项目源](https://xujipm.github.io/hcutop/#pip) · 在 Python 3 虚拟环境中执行 | `python3 -m pip install --upgrade --index-url https://xujipm.github.io/hcutop/simple/ hcutop` |
 
-安装后运行 `hcutop --version`，再用 `hcutop --demo --lang zh` 试用。参见[完整安装、升级与卸载说明](docs/install.md)。
+安装后运行 `hcutop --version`，再用 `hcutop --demo --lang zh` 试用。参见[完整安装、升级与卸载说明](docs/install.md)。Fedora 和 EPEL 尚未收录 hcutop，发行版维护者可以下载[源码 RPM 和构建说明](packaging/fedora/README.md)。
 
 ### yum 首次安装
 

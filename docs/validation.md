@@ -29,7 +29,22 @@
 
 另从没有启用项目源的 AlmaLinux 9 环境开始，验证了 `hcutop-release` 的 SHA-256、签名、配置文件和安装过程。卸载源配置包后，已经安装的监控程序仍可启动。校验项目源可使用[发布校验脚本](../packaging/verify.py)。
 
-使用[源码 RPM 方案](../packaging/fedora/README.md)在 Fedora 44 和 Enterprise Linux 9 环境中断网编译并运行测试。自建测试包未经过 Fedora 或 EPEL 社区审核。
+另用同一套源配置命令在 Fedora 44、Fedora Rawhide 46 的 ARM64 容器和 AlmaLinux 10.3 的 x86-64 容器里完成首次安装、哈希比对、运行和卸载。
+
+## 公共 Go 代理和源码 RPM
+
+[双架构发布测试](https://github.com/xujipm/hcutop/actions/runs/52873127028)在 Linux amd64 与 arm64 上从空模块缓存开始，指定 `https://proxy.golang.org` 和 `sum.golang.org`，执行 `go install github.com/xujipm/hcutop/cmd/hcutop@v0.3.2`，检查版本、演示输出和 MIT 许可。两台运行器还将发布的静态程序与本地构建逐字节比对。
+
+用普通用户在断网环境中从[同一份 0.3.2-2 源码 RPM](../packaging/fedora/README.md)重新构建，执行单元测试、许可检查和内置演示。随后在新的同版本容器里安装生成的 RPM，运行 `rpm -V hcutop`，检查程序版本、演示、许可、手册和卸载。所有环境均通过。
+
+| 容器系统 | 主机架构 | Go |
+| --- | --- | --- |
+| Fedora 44 | ARM64 | 1.26.1 |
+| Fedora Rawhide 46 | ARM64 | 1.27.5 |
+| AlmaLinux 9.9 | x86-64、ARM64 | 1.27.5 |
+| AlmaLinux 10.3 | x86-64 | 1.27.5 |
+
+两个 Fedora 环境的 `rpmlint` 检查均为 0 错误、0 警告。第 2 版打包配置修复了 EL10 普通用户清理临时 Go 缓存时的权限问题。该调整不改变 v0.3.2 监控程序的代码。以上为本地容器结果，x86-64 使用架构转译。Fedora 和 EPEL 尚未收录该包。
 
 ## 模拟八卡采样
 
