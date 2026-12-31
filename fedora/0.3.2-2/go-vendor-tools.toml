@@ -1,0 +1,7 @@
+[archive]
+use_module_proxy = true
+tidy = false
+compression_type = "bz2"
+
+[licensing]
+detector = "askalono"
