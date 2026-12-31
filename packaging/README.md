@@ -2,7 +2,24 @@
 
 [Install the packages](../docs/install.md) · [Public repository](https://xujipm.github.io/hcutop/) · [Published files](https://github.com/xujipm/hcutop/tree/gh-pages)
 
-The three sources use the same two static Go executables. The Debian and RPM packages install `/usr/bin/hcutop` and the notices file. They contain no installation scripts. pip installs the ELF directly into the environment's scripts directory. There is no Python launcher.
+The three sources use the same two static Go executables. The Debian and RPM packages install `/usr/bin/hcutop`, the manual and the licenses. They contain no installation scripts. pip installs the ELF directly into the environment's scripts directory. There is no Python launcher. See the [Fedora and EPEL source build](fedora/README.md) for the separate source RPM.
+
+## First-time yum setup
+
+The noarch repository RPM is built separately. It installs the repository definition, public key and license, with no executables, triggers or scriptlets. Keep the published RPM on the Pages branch across application upgrades. If its contents change, bump its release number, build and sign a new file, and update the hash and filename in the installer documentation, `packaging/index.html` and `packaging/verify.py`.
+
+```sh
+set -eu
+work="$(mktemp -d)"
+mkdir -p "$work/SOURCES"
+cp packaging/hcutop.repo packaging/key.asc LICENSE "$work/SOURCES/"
+rpmbuild -bb --define "_topdir $work" packaging/hcutop-release.spec
+rpmsign --define "_gpg_name A56C6BB2569480FF94C4EFAF58AD9C37C50F5D99" \
+    --define "_gpg_digest_algo sha256" --addsign "$work"/RPMS/noarch/*.rpm
+sha256sum "$work"/RPMS/noarch/*.rpm
+```
+
+Place the signed RPM in `yum/` at the root of the Pages checkout. It is fetched by URL before yum can use the architecture-specific repositories.
 
 ## Build and stage
 

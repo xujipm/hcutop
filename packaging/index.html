@@ -25,10 +25,19 @@ button:hover{background:#213e50}
 <main>
 <h1>Linux 安装与升级</h1>
 <p>海光 HCU / DCU 只读终端监控，支持 x86-64 和 ARM64。选择一种安装方式即可。下方是项目维护的 GitHub Pages 软件源。</p>
-<p>yum 和 apt 命令适用于有 sudo 权限的普通用户。已用 root 登录时请去掉 sudo。先在可写的空目录中执行。</p>
+<p>请在可写的空目录中执行安装命令。安装后可使用普通账号运行 hcutop。</p>
 <section id="yum">
 <h2>yum / dnf</h2>
-<p>启用 RPM 包签名与仓库签名验证。以后可执行 <code>sudo yum update hcutop</code>。</p>
+<p>初次安装要先添加项目源。若提示 <code>No match for argument: hcutop</code>，运行 <code>yum repolist --enabled | grep -i hcutop</code>。没有输出时，先完成下面的配置。</p>
+<p><strong>root 用户</strong>在使用 DNF 的系统上复制整段。普通用户可先执行 <code>sudo -i</code> 进入管理员会话。配置包只包含公钥和源文件。两次 yum 命令的源选择仅对本次操作生效。</p>
+<pre><code>pkg=hcutop-release-1-1.noarch.rpm
+curl -fsSL --proto '=https' --proto-redir '=https' "https://xujipm.github.io/hcutop/yum/$pkg" -o "$pkg" &amp;&amp;
+echo "eba5e80f36d1e5ede9f862893ad79c44820a0d45985b1e8868ea7e276684b790  $pkg" | sha256sum -c - &amp;&amp;
+yum -y --disablerepo='*' install "./$pkg" &amp;&amp;
+yum -y --disablerepo='*' --enablerepo=hcutop --refresh install hcutop &amp;&amp;
+/usr/bin/hcutop --version</code></pre>
+<p>配置一次后可用 <code>yum install hcutop</code> 安装，或用 <code>yum update hcutop</code> 升级。若服务器无法联网，可从<a href="https://github.com/xujipm/hcutop/releases/latest">发行页</a>下载离线包。<a href="https://github.com/xujipm/hcutop/blob/main/docs/install.md">查看排障和卸载方法</a>。</p>
+<details><summary>用 sudo 分别安装公钥和源文件</summary>
 <pre><code>base=https://xujipm.github.io/hcutop
 curl -fsSL "$base/key.asc" -o hcutop.asc &amp;&amp;
 curl -fsSL "$base/hcutop.repo" -o hcutop.repo &amp;&amp;
@@ -36,11 +45,12 @@ echo '25478a948ed729a76d55afce68be3eeee475a5f35b32f22f7538d8dd863fda8c  hcutop.a
 echo 'e8a1ca56a8219cbbcbb9a4c2ab808ee4df13e9de4682be15353e17caa46a8d47  hcutop.repo' | sha256sum -c - &amp;&amp;
 sudo install -Dm644 hcutop.asc /etc/pki/rpm-gpg/RPM-GPG-KEY-hcutop &amp;&amp;
 sudo install -Dm644 hcutop.repo /etc/yum.repos.d/hcutop.repo &amp;&amp;
-sudo yum install hcutop</code></pre>
+sudo yum -y --disablerepo='*' --enablerepo=hcutop --refresh install hcutop</code></pre>
+</details>
 </section>
 <section id="apt">
 <h2>apt</h2>
-<p>公钥仅用于 hcutop 源。以后执行 <code>sudo apt update &amp;&amp; sudo apt install --only-upgrade hcutop</code>。</p>
+<p>已用 root 登录时请去掉 sudo。公钥仅用于 hcutop 源。以后执行 <code>sudo apt update &amp;&amp; sudo apt install --only-upgrade hcutop</code>。</p>
 <pre><code>base=https://xujipm.github.io/hcutop
 curl -fsSL "$base/key.asc" -o hcutop.asc &amp;&amp;
 curl -fsSL "$base/hcutop.list" -o hcutop.list &amp;&amp;
@@ -82,7 +92,7 @@ if (navigator.clipboard) {
       }
       setTimeout(() => {button.textContent = "复制命令";}, 2000);
     };
-    block.parentElement.prepend(button);
+    block.before(button);
   }
 }
 </script>

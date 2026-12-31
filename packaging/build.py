@@ -3,6 +3,7 @@
 import argparse
 import base64
 import csv
+import gzip
 import hashlib
 import io
 import os
@@ -19,6 +20,9 @@ PROJECT = "https://github.com/xujipm/hcutop"
 SUMMARY = "Read-only terminal monitor for Hygon HCU and DCU servers"
 CONTACT = "hcutop maintainers <3202911+xujipm@users.noreply.github.com>"
 NOTICES = ROOT / "internal/cli/notices.txt"
+LICENSE = ROOT / "LICENSE"
+MAN = ROOT / "docs/hcutop.1"
+SPDX = "MIT AND Apache-2.0 AND BSD-3-Clause"
 ARCHES = {"amd64": (62, "x86_64"), "arm64": (183, "aarch64")}
 
 
@@ -32,7 +36,12 @@ def deb(binary, target, arch, version):
     with tempfile.TemporaryDirectory() as tmp:
         pkg = Path(tmp) / "pkg"
         copy(binary, pkg / "usr/bin/hcutop", 0o755)
-        copy(NOTICES, pkg / "usr/share/doc/hcutop/THIRD-PARTY-NOTICES", 0o644)
+        copyright_file = pkg / "usr/share/doc/hcutop/copyright"
+        copyright_file.parent.mkdir(parents=True)
+        copyright_file.write_bytes(LICENSE.read_bytes() + b"\n" + NOTICES.read_bytes())
+        manual = pkg / "usr/share/man/man1/hcutop.1.gz"
+        manual.parent.mkdir(parents=True)
+        manual.write_bytes(gzip.compress(MAN.read_bytes(), mtime=0))
         size = sum((p.stat().st_size + 1023) // 1024 for p in pkg.rglob("*") if p.is_file())
         (pkg / "DEBIAN").mkdir()
         (pkg / "DEBIAN/control").write_text(f"""Package: hcutop
@@ -57,6 +66,8 @@ def rpm(binary, target, arch, version):
         top = Path(tmp)
         copy(binary, top / "SOURCES/hcutop", 0o755)
         copy(NOTICES, top / "SOURCES/THIRD-PARTY-NOTICES", 0o644)
+        copy(LICENSE, top / "SOURCES/LICENSE", 0o644)
+        (top / "SOURCES/hcutop.1.gz").write_bytes(gzip.compress(MAN.read_bytes(), mtime=0))
         spec = top / "hcutop.spec"
         spec.write_text(f"""%global debug_package %{{nil}}
 %global __os_install_post %{{nil}}
@@ -67,9 +78,11 @@ Version: {version}
 Release: 1
 Summary: {SUMMARY}
 URL: {PROJECT}
-License: LicenseRef-hcutop
+License: {SPDX}
 Source0: hcutop
 Source1: THIRD-PARTY-NOTICES
+Source2: LICENSE
+Source3: hcutop.1.gz
 AutoReqProv: no
 
 %description
@@ -78,12 +91,14 @@ No daemon, device management operations or bundled hardware driver.
 
 %install
 install -Dm755 %{{SOURCE0}} %{{buildroot}}/usr/bin/hcutop
-install -Dm644 %{{SOURCE1}} %{{buildroot}}/usr/share/doc/hcutop/THIRD-PARTY-NOTICES
+install -Dm644 %{{SOURCE1}} %{{buildroot}}/usr/share/licenses/hcutop/THIRD-PARTY-NOTICES
+install -Dm644 %{{SOURCE2}} %{{buildroot}}/usr/share/licenses/hcutop/LICENSE
+install -Dm644 %{{SOURCE3}} %{{buildroot}}/usr/share/man/man1/hcutop.1.gz
 
 %files
 /usr/bin/hcutop
-%dir /usr/share/doc/hcutop
-%doc /usr/share/doc/hcutop/THIRD-PARTY-NOTICES
+%license /usr/share/licenses/hcutop
+/usr/share/man/man1/hcutop.1.gz
 """, encoding="utf-8")
         subprocess.run(["rpmbuild", "-bb", "--quiet", "--target", arch,
                         "--define", f"_topdir {top}", "--define", f"_tmppath {top}",
@@ -102,12 +117,14 @@ def wheel(binary, target, arch, version):
     info = dist + ".dist-info"
     files = {
         f"{dist}.data/scripts/hcutop": binary.read_bytes(),
-        f"{info}/METADATA": (f"Metadata-Version: 2.1\nName: hcutop\nVersion: {version}\n"
-            f"Summary: {SUMMARY}\nHome-page: {PROJECT}\nRequires-Python: >=3\n\n"
+        f"{info}/METADATA": (f"Metadata-Version: 2.4\nName: hcutop\nVersion: {version}\n"
+            f"Summary: {SUMMARY}\nHome-page: {PROJECT}\nRequires-Python: >=3\n"
+            f"License-Expression: {SPDX}\nLicense-File: LICENSE\nLicense-File: THIRD-PARTY-NOTICES\n\n"
             f"Static Linux executable for Hygon servers. See {PROJECT} for usage.\n").encode(),
         f"{info}/WHEEL": (f"Wheel-Version: 1.0\nGenerator: hcutop\n"
             f"Root-Is-Purelib: false\nTag: {tag}\n").encode(),
-        f"{info}/THIRD-PARTY-NOTICES": NOTICES.read_bytes(),
+        f"{info}/licenses/LICENSE": LICENSE.read_bytes(),
+        f"{info}/licenses/THIRD-PARTY-NOTICES": NOTICES.read_bytes(),
     }
     records = io.StringIO(newline="")
     writer = csv.writer(records, lineterminator="\n")

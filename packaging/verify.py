@@ -34,6 +34,18 @@ def verify(site, dist, tmp):
     db = tmp / "rpmdb"
     run("gpg", "--batch", "--dearmor", "-o", key, PUBLIC)
     run("rpm", "--dbpath", db, "--import", PUBLIC)
+    release = site / "yum/hcutop-release-1-1.noarch.rpm"
+    check(hashlib.sha256(release.read_bytes()).hexdigest() in (site / "index.html").read_text(), release)
+    check(re.search(rb"RSA/SHA256 Signature.*: OK", run("rpm", "--dbpath", db, "-Kv", release)), release)
+    check(not run("rpm", "--dbpath", db, "-qp", "--scripts", release).strip(), release)
+    check(not run("rpm", "--dbpath", db, "-qp", "--triggers", release).strip(), release)
+    expected = {"/etc/yum.repos.d/hcutop.repo": PUBLIC.parent / "hcutop.repo",
+                "/etc/pki/rpm-gpg/RPM-GPG-KEY-hcutop": PUBLIC,
+                "/usr/share/licenses/hcutop-release/LICENSE": ROOT / "LICENSE"}
+    check(set(run("rpm", "--dbpath", db, "-qpl", release).decode().splitlines()) == set(expected), release)
+    data = run("rpm2cpio", release)
+    for name, source in expected.items():
+        check(run("cpio", "--quiet", "-i", "--to-stdout", "." + name, data=data) == source.read_bytes(), name)
     stable = site / "apt/dists/stable"
     signed = run("gpgv", "--keyring", key, "--output", "-", stable / "InRelease")
     check(signed == (stable / "Release").read_bytes(), "InRelease")
@@ -61,6 +73,10 @@ def verify(site, dist, tmp):
                   for entry in index.read_text().split("\n\n")), deb)
         with tarfile.open(fileobj=io.BytesIO(run("dpkg-deb", "--fsys-tarfile", deb))) as archive:
             check(archive.extractfile("./usr/bin/hcutop").read() == ref, deb)
+            check(archive.extractfile("./usr/share/doc/hcutop/copyright").read().startswith(
+                (ROOT / "LICENSE").read_bytes()), deb)
+            check(gzip.decompress(archive.extractfile("./usr/share/man/man1/hcutop.1.gz").read()) ==
+                  (ROOT / "docs/hcutop.1").read_bytes(), deb)
         with tarfile.open(fileobj=io.BytesIO(run("dpkg-deb", "--ctrl-tarfile", deb))) as archive:
             check({Path(m.name).name for m in archive if m.isfile()} == {"control"}, deb)
 
@@ -80,13 +96,18 @@ def verify(site, dist, tmp):
         report = run("rpm", "--dbpath", db, "-Kv", rpm)
         check(re.search(rb"RSA/SHA256 Signature.*: OK", report), rpm)
         check(not run("rpm", "--dbpath", db, "-qp", "--scripts", rpm).strip(), rpm)
-        elf = run("cpio", "--quiet", "-i", "--to-stdout", "./usr/bin/hcutop",
-                  data=run("rpm2cpio", rpm))
-        check(elf == ref, rpm)
+        data = run("rpm2cpio", rpm)
+        check(run("cpio", "--quiet", "-i", "--to-stdout", "./usr/bin/hcutop", data=data) == ref, rpm)
+        check(run("cpio", "--quiet", "-i", "--to-stdout", "./usr/share/licenses/hcutop/LICENSE",
+                  data=data) == (ROOT / "LICENSE").read_bytes(), rpm)
+        check(gzip.decompress(run("cpio", "--quiet", "-i", "--to-stdout",
+                                  "./usr/share/man/man1/hcutop.1.gz", data=data)) ==
+              (ROOT / "docs/hcutop.1").read_bytes(), rpm)
 
         wheel = site / "wheels" / f"hcutop-{version}-py3-none-linux_{platform}.whl"
         check(f"{wheel.name}#sha256={hashlib.sha256(wheel.read_bytes()).hexdigest()}" in links, wheel)
         with zipfile.ZipFile(wheel) as z:
+            check(z.read(f"hcutop-{version}.dist-info/licenses/LICENSE") == (ROOT / "LICENSE").read_bytes(), wheel)
             script = f"hcutop-{version}.data/scripts/hcutop"
             check(z.read(script) == ref and (z.getinfo(script).external_attr >> 16) & 0o111, wheel)
         print(f"{arch} {version} DEB, RPM and wheel match {digest}")

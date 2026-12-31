@@ -17,13 +17,30 @@
 
 选择一种方式即可。三个软件源由本项目在 GitHub Pages 上维护，支持 Linux x86-64 和 ARM64。首次使用 yum 或 apt 需要按链接中的步骤添加公钥和源。已手工安装过的用户可用 `type -a hcutop` 检查是否仍在运行旧版本。
 
-| 安装方式 | 命令 |
+| 安装方式 | 首次安装 |
 | --- | --- |
-| [yum / dnf 配置与校验](https://xujipm.github.io/hcutop/#yum) | `sudo yum install hcutop` |
-| [apt 配置与校验](https://xujipm.github.io/hcutop/#apt) | `sudo apt update && sudo apt install hcutop` |
+| [yum / dnf](https://xujipm.github.io/hcutop/#yum) | 先安装 `hcutop-release` 配置包，见[下方完整命令](#yum-首次安装) |
+| [apt](https://xujipm.github.io/hcutop/#apt) | [添加项目公钥和源](docs/install.md#apt)后运行 `sudo apt update && sudo apt install hcutop` |
 | [pip 项目源](https://xujipm.github.io/hcutop/#pip) · 在 Python 3 虚拟环境中执行 | `python3 -m pip install --upgrade --index-url https://xujipm.github.io/hcutop/simple/ hcutop` |
 
 安装后运行 `hcutop --version`，再用 `hcutop --demo --lang zh` 试用。参见[完整安装、升级与卸载说明](docs/install.md)。
+
+### yum 首次安装
+
+如果提示 `No match for argument: hcutop`，先执行 `yum repolist --enabled | grep -i hcutop`。没有输出说明当前还没有启用项目源。直接重复 `yum install hcutop` 无法添加这个源。
+
+在使用 DNF 的系统上以 root 身份进入空目录，复制下面整段。第一步安装的 `hcutop-release` 只提供源配置、公钥和许可证。第二步才安装监控程序。两条命令对其他源的禁用仅限本次操作。
+
+```sh
+pkg=hcutop-release-1-1.noarch.rpm
+curl -fsSL --proto '=https' --proto-redir '=https' "https://xujipm.github.io/hcutop/yum/$pkg" -o "$pkg" &&
+echo "eba5e80f36d1e5ede9f862893ad79c44820a0d45985b1e8868ea7e276684b790  $pkg" | sha256sum -c - &&
+yum -y --disablerepo='*' install "./$pkg" &&
+yum -y --disablerepo='*' --enablerepo=hcutop --refresh install hcutop &&
+/usr/bin/hcutop --version
+```
+
+以后可直接用 `yum install hcutop` 或 `yum update hcutop`。没有外网的服务器可用[离线包](https://github.com/xujipm/hcutop/releases/latest)。若仍运行旧版本，先执行 `type -a hcutop` 并核对 `/usr/bin/hcutop --version`。
 
 ### 单文件或离线安装
 
@@ -36,7 +53,7 @@
 在 x86-64 Linux 的空目录中执行以下命令。内网节点可先在联网机器下载同一版本的程序和校验文件，拷入后从 `grep` 这行开始。ARM64 把文件名中的 `amd64` 换成 `arm64`。
 
 ```sh
-base=https://github.com/xujipm/hcutop/releases/download/v0.3.1
+base=https://github.com/xujipm/hcutop/releases/download/v0.3.2
 curl -fLO "$base/hcutop-linux-amd64" &&
 curl -fLO "$base/SHA256SUMS" &&
 grep '  hcutop-linux-amd64$' SHA256SUMS | sha256sum -c - &&
@@ -146,6 +163,10 @@ go test ./...
 ./scripts/build.sh
 ```
 
-需要 Go 1.25 或更新版本。发布包使用 Go 1.27.5，禁用 CGO，校验文件位于 `dist/`。第三方声明见 [notices.txt](internal/cli/notices.txt) 或 `hcutop --licenses`。
+需要 Go 1.25 或更新版本。发布包使用 Go 1.27.5，禁用 CGO，校验文件位于 `dist/`。已有 Go 的 Linux 节点也可执行 `go install github.com/xujipm/hcutop/cmd/hcutop@v0.3.2`，程序写入 `GOBIN` 或默认的 `$(go env GOPATH)/bin`。
+
+## 许可证
+
+hcutop 自有代码使用 [MIT 许可证](LICENSE)。第三方依赖保留各自的[许可声明](internal/cli/notices.txt)。运行 `hcutop --licenses` 可离线查看两者。
 
 总览布局和交互参考 [nvitop 的设备面板](https://github.com/XuehaiPan/nvitop/blob/main/nvitop/tui/screens/main/panels/device.py) 和[快捷键](https://github.com/XuehaiPan/nvitop#keybindings-for-monitor-mode)。命令及兼容性核对参考 [光合开发者社区 HY-SMI 手册](https://developer.sourcefind.cn/document/74da671f-1b65-11f1-a4a0-0242ac150003?id=360c3472-1b67-11f1-a4a0-0242ac150003&version=74da671f-1b65-11f1-a4a0-0242ac150003)、[rookie-J/hy-smi](https://github.com/rookie-J/hy-smi) 和 [mcocdaa/hysmi-top](https://github.com/mcocdaa/hysmi-top)。hcutop 是独立实现的社区项目。

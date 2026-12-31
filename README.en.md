@@ -12,7 +12,18 @@ A read-only terminal monitor for Hygon HCU / DCU servers. Inspect a cluster node
 
 **The default delay is one second after each completed sample.** Use `-` for slower sampling, `+` for faster sampling and `p` to pause or resume.
 
-For package updates, configure the project's [signed yum/dnf source](https://xujipm.github.io/hcutop/#yum) or [signed apt source](https://xujipm.github.io/hcutop/#apt). Install with `sudo yum install hcutop` or `sudo apt update && sudo apt install hcutop`. Both install to `/usr/bin/hcutop`. Check `type -a hcutop` for an older manual installation in your path.
+If yum reports `No match for argument: hcutop`, check `yum repolist --enabled | grep -i hcutop`. On DNF-based systems, install the [project repository](https://xujipm.github.io/hcutop/#yum) first. Run this entire block as root in an empty directory. The first RPM contains the public key, repository definition and license. The repository flags only apply to these commands.
+
+```sh
+pkg=hcutop-release-1-1.noarch.rpm
+curl -fsSL --proto '=https' --proto-redir '=https' "https://xujipm.github.io/hcutop/yum/$pkg" -o "$pkg" &&
+echo "eba5e80f36d1e5ede9f862893ad79c44820a0d45985b1e8868ea7e276684b790  $pkg" | sha256sum -c - &&
+yum -y --disablerepo='*' install "./$pkg" &&
+yum -y --disablerepo='*' --enablerepo=hcutop --refresh install hcutop &&
+/usr/bin/hcutop --version
+```
+
+Future updates use `yum update hcutop`. On Debian and Ubuntu, configure the [signed apt source](https://xujipm.github.io/hcutop/#apt) before running `sudo apt update && sudo apt install hcutop`. Both methods install to `/usr/bin/hcutop`. Check `type -a hcutop` for an older manual installation in your path.
 
 Alternatively, in a Linux Python 3 virtual environment, use the project's own [pip index](https://xujipm.github.io/hcutop/simple/hcutop/). This command leaves the default index unchanged.
 
@@ -26,7 +37,7 @@ hcutop --version
 Download [Linux x86-64](https://github.com/xujipm/hcutop/releases/latest/download/hcutop-linux-amd64) or [Linux ARM64](https://github.com/xujipm/hcutop/releases/latest/download/hcutop-linux-arm64) with the matching [checksums](https://github.com/xujipm/hcutop/releases/latest/download/SHA256SUMS). Choose the architecture of the **host CPU**. The following example is for an empty directory on x86-64 Linux with GNU coreutils.
 
 ```sh
-base=https://github.com/xujipm/hcutop/releases/download/v0.3.1
+base=https://github.com/xujipm/hcutop/releases/download/v0.3.2
 curl -fLO "$base/hcutop-linux-amd64" &&
 curl -fLO "$base/SHA256SUMS" &&
 grep '  hcutop-linux-amd64$' SHA256SUMS | sha256sum -c - &&
@@ -102,4 +113,8 @@ go test ./...
 ./scripts/build.sh
 ```
 
-Go 1.25 or later. Release builds use Go 1.27.5 with CGO disabled. Run `hcutop --licenses` for third-party notices. The [main README](README.md) credits the interface and format references.
+Go 1.25 or later. Release builds use Go 1.27.5 with CGO disabled. On Linux you can also run `go install github.com/xujipm/hcutop/cmd/hcutop@v0.3.2`. The [main README](README.md) credits the interface and format references.
+
+## License
+
+hcutop's own code is distributed under the [MIT License](LICENSE). Dependencies retain their [respective licenses](internal/cli/notices.txt). Run `hcutop --licenses` to read both offline.

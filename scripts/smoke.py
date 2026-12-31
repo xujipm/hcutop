@@ -26,7 +26,8 @@ def run(*args, expected=0):
 
 def check_cli():
     assert "hcutop" in run("--version")
-    assert "github.com/gdamore/tcell" in run("--licenses")
+    licenses = run("--licenses")
+    assert licenses.startswith("MIT License") and "github.com/gdamore/tcell" in licenses
     assert "8 devices" in run("--demo", "-1")
     records = run("--demo", "--json", "--count", "2").splitlines()
     assert len(records) == 2

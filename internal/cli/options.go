@@ -57,7 +57,7 @@ Output
 Offline
   --demo                       Eight simulated cards, no hardware access
   --replay FILE                Raw hy-smi text/JSON or hcutop JSON/NDJSON
-  --licenses                   Print third-party notices
+  --licenses                   Print the MIT license and third-party notices
   -V, --version                Print version
   -h, --help                   Show this help
 

@@ -29,6 +29,15 @@ func execute(t *testing.T, want int, args ...string) string {
 	return out.String()
 }
 
+func TestLicenses(t *testing.T) {
+	body := execute(t, 0, "--licenses")
+	for _, want := range []string{"MIT License", "xujipm and hcutop contributors", "Third-party notices", "github.com/gdamore/tcell"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("missing license text %q", want)
+		}
+	}
+}
+
 func TestDefaultRefresh(t *testing.T) {
 	for _, args := range [][]string{nil, {"--demo"}, {"--watch"}, {"--json", "--count", "2"}, {"--replay", "report.json"}} {
 		opts, err := parse(args)

@@ -1,0 +1,121 @@
+.TH HCUTOP 1 "December 2026" "hcutop" "User Commands"
+.SH NAME
+hcutop \- monitor Hygon accelerators and processes in a terminal
+.SH SYNOPSIS
+.B hcutop
+.RI [ options ]
+.SH DESCRIPTION
+.B hcutop
+displays per-card load, memory, temperature, platform versions and processes.
+It opens the interactive monitor on a terminal and writes a single snapshot
+when output is redirected, unless a different output mode is selected.
+No background service or device configuration is required.
+Status queries consume resources.
+.SH OPTIONS
+.TP
+.BI "\-\-backend " auto|sysfs|hy\-smi
+Select the data source.
+The default, auto, prefers Linux kernel counters.
+The sysfs backend never starts the vendor command.
+.TP
+.BI "\-\-smi\-path " path
+Use an absolute path to a trusted hy\-smi executable.
+.TP
+.BI "\-\-timeout " duration
+Limit the time spent on management commands in one sample.
+The default is 5s.
+.TP
+.B \-\-no\-processes
+Skip process collection.
+.TP
+.B \-\-args
+Include command arguments.
+They may expose credentials in the terminal and saved data.
+.TP
+.B \-\-doctor
+Show detected versions, device identifiers and data sources.
+.TP
+.BI "\-d, \-\-devices " list
+Show only specified card numbers, for example 0,2\-4.
+Check identifiers with \-\-doctor first.
+.TP
+.BI "\-u, \-\-user " name
+Select an exact user name or displayed numeric ID.
+.TP
+.BI "\-\-pid " pid
+Select one process.
+.TP
+.BI "\-\-filter " text
+Match process, user, PID or device fields.
+.TP
+.BI "\-\-sort " field
+Sort initially by vram, util, cpu, rss, time, device, user or pid.
+.TP
+.B \-\-reverse
+Reverse the initial ordering.
+.TP
+.B \-1, \-\-once
+Write one text snapshot.
+.TP
+.B \-\-json
+Write one JSON object per sample.
+.TP
+.B \-\-prometheus
+Write a single Prometheus text snapshot to standard output.
+.TP
+.BI "\-\-count " number
+Stop after the requested number of samples.
+.TP
+.B \-\-watch
+Repeat plain text or JSON output.
+.TP
+.BI "\-i, \-\-interval " duration
+Wait between completed samples.
+The default is 1s and the allowed range is 1s to 60s.
+Queries from one instance do not overlap.
+.TP
+.BI "\-\-lang " auto|en|zh
+Select a language. The default follows the locale.
+.TP
+.BI "\-\-layout " auto|full|compact
+Choose the terminal layout.
+.TP
+.B \-\-ascii, \-\-no\-color, \-\-no\-mouse
+Use ASCII charts, disable colors or leave mouse selection to the terminal.
+.TP
+.B \-\-demo
+Show eight simulated cards without querying devices.
+.TP
+.BI "\-\-replay " file
+Replay saved hcutop JSON or NDJSON, or a hy\-smi text or JSON report.
+.TP
+.B \-\-licenses
+Print the project license and third-party notices.
+.TP
+.B \-\-help, \-\-version
+Show command help or version information.
+.SH INTERACTIVE KEYS
+Press 1 for the overview, 2 for history, 3 for the process tree,
+4 for users or 5 for system information.
+Press d in the overview to move focus between cards and processes.
+Use the arrow keys to select a row and Enter to inspect it.
+.PP
+Press Space to mark or unmark a process.
+Press v to show marked processes or restore the previous list.
+Other filters still apply.
+In the overview, Esc clears active filters first and then marks.
+Marks are local to the session and do not signal processes.
+.PP
+Use p to pause or resume sampling, + or \- to adjust the interval,
+? for help and q to exit.
+.SH EXAMPLES
+.nf
+hcutop \-\-demo
+hcutop \-\-backend sysfs \-\-no\-processes \-1
+hcutop \-d 0,2\-4 \-i 5s
+hcutop \-\-json \-\-count 30 > run.ndjson
+hcutop \-\-replay run.ndjson
+.fi
+.SH SEE ALSO
+.BR top (1),
+.BR ps (1)

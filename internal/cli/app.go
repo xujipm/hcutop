@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/xujipm/hcutop"
 	"github.com/xujipm/hcutop/internal/model"
 	"github.com/xujipm/hcutop/internal/monitor"
 	"github.com/xujipm/hcutop/internal/ui"
@@ -64,7 +65,7 @@ func Run(ctx context.Context, args []string, out, stderr io.Writer, tty bool) in
 		return 2
 	}
 	if o.licenses {
-		fmt.Fprint(out, notices)
+		fmt.Fprint(out, hcutop.License, "\n", notices)
 		return 0
 	}
 	if o.version {

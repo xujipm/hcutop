@@ -79,8 +79,10 @@ def rpm(root):
         folder = root / "yum" / arch
         if not list(folder.glob("*.rpm")):
             raise ValueError(f"no RPMs for {arch}")
+        # Keep content-addressed files referenced by cached repomd.xml files.
+        # Checkout timestamps cannot reliably order the previous generations.
         subprocess.run(["createrepo_c", "--no-database", "--checksum", "sha256",
-                        "--compatibility", "--retain-old-md", "1",
+                        "--retain-old-md", "1",
                         "--compress-type", "gz", "."], check=True, cwd=folder)
         (folder / "repodata/repomd.xml.asc").unlink(missing_ok=True)
 

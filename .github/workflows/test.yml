@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Optional published version to verify on both Linux architectures, e.g. v0.3.1'
+        description: 'Optional published version to verify on both Linux architectures, e.g. v0.3.2'
         required: false
         type: string
 
@@ -30,7 +30,7 @@ jobs:
           cache: true
       - name: Check format and dependencies
         run: |
-          test -z "$(gofmt -l cmd internal)"
+          test -z "$(gofmt -l license.go cmd internal)"
           go mod download
           go mod verify
           go mod tidy
@@ -92,3 +92,21 @@ jobs:
           chmod +x "$file"
           test "$("./$file" --version)" = "hcutop ${TAG#v}"
           python3 ../scripts/smoke.py "./$file"
+      - name: Install from the public Go module proxy with an empty module cache
+        if: github.repository == 'xujipm/hcutop' && hashFiles('license.go') != ''
+        env:
+          GOPROXY: https://proxy.golang.org
+          GOSUMDB: sum.golang.org
+          GOTOOLCHAIN: local
+        run: |
+          set -euo pipefail
+          export GOBIN="$RUNNER_TEMP/hcutop-go-bin"
+          export GOMODCACHE="$RUNNER_TEMP/hcutop-go-mod"
+          mkdir -p "$GOBIN"
+          cd "$RUNNER_TEMP"
+          go install "github.com/xujipm/hcutop/cmd/hcutop@$TAG"
+          test "$("$GOBIN/hcutop" --version)" = "hcutop ${TAG#v}"
+          "$GOBIN/hcutop" --demo -1 > hcutop-go-demo.txt
+          grep -F K100_AI hcutop-go-demo.txt
+          "$GOBIN/hcutop" --licenses > hcutop-go-licenses.txt
+          grep -Fx 'MIT License' hcutop-go-licenses.txt
