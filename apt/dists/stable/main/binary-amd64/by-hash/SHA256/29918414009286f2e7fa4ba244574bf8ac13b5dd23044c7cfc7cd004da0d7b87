@@ -1,0 +1,51 @@
+Package: hcutop
+Version: 0.3.0-1
+Architecture: amd64
+Maintainer: hcutop maintainers <3202911+xujipm@users.noreply.github.com>
+Installed-Size: 4669
+Filename: pool/main/h/hcutop/hcutop_0.3.0-1_amd64.deb
+Size: 1484336
+MD5sum: f6626d5630c859c6702e76fc2f765935
+SHA1: 774e0123271273601050ba9d965de5b7e7ce5554
+SHA256: 05312f12f931d5726399d5328ff8df30eadee9cf36acde9b27cdb8181db032d4
+Section: admin
+Priority: optional
+Homepage: https://github.com/xujipm/hcutop
+Description: Read-only terminal monitor for Hygon HCU and DCU servers
+ Interactive card and process views, resource history and offline replay.
+ No daemon, device management operations or bundled hardware driver.
+
+Package: hcutop
+Version: 0.3.1-1
+Architecture: amd64
+Maintainer: hcutop maintainers <3202911+xujipm@users.noreply.github.com>
+Installed-Size: 4669
+Filename: pool/main/h/hcutop/hcutop_0.3.1-1_amd64.deb
+Size: 1485664
+MD5sum: adf1bb51b8f6cc64879a43b1ba5427ba
+SHA1: 0c335ccbe6fc4b7f881615e7ed85de31ed71e911
+SHA256: b3e1b4c5737d795bc3b3f0b68eab90218a0452ffe464d6341c1a62bd625dfb9a
+Section: admin
+Priority: optional
+Homepage: https://github.com/xujipm/hcutop
+Description: Read-only terminal monitor for Hygon HCU and DCU servers
+ Interactive card and process views, resource history and offline replay.
+ No daemon, device management operations or bundled hardware driver.
+
+Package: hcutop
+Version: 0.3.2-1
+Architecture: amd64
+Maintainer: hcutop maintainers <3202911+xujipm@users.noreply.github.com>
+Installed-Size: 4672
+Filename: pool/main/h/hcutop/hcutop_0.3.2-1_amd64.deb
+Size: 1485100
+MD5sum: 4f2727c51e7e19edc656a8a03de3df96
+SHA1: 0fc0bb7cc0ee7e0b53bf42a25bbd61fbed48b4d2
+SHA256: 996020b0183ffb322bef8295896d9289384fdc3f322afbc21f1ba1ca9a3d22f1
+Section: admin
+Priority: optional
+Homepage: https://github.com/xujipm/hcutop
+Description: Read-only terminal monitor for Hygon HCU and DCU servers
+ Interactive card and process views, resource history and offline replay.
+ No daemon, device management operations or bundled hardware driver.
+
